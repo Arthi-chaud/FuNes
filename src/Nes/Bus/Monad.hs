@@ -2,6 +2,8 @@ module Nes.Bus.Monad (Bus (..), runBus, tick, liftPPU, liftAPU, liftController) 
 
 import Control.Monad
 import Control.Monad.IO.Class
+import Control.Monad.State.Strict (StateT (StateT))
+import qualified Control.Monad.State.Strict as State
 import qualified Data.ByteString as BS
 import qualified Data.ByteString.Internal as BS
 import Data.Functor (($>))
@@ -22,61 +24,41 @@ import qualified Nes.PPU.Monad as PPUM
 import Nes.PPU.State hiding (cycles)
 import Nes.Rom
 
-newtype Bus r a = MkBus {unBus :: BusState -> (BusState -> a -> IO r) -> IO r} deriving (Functor)
+newtype Bus a = MkBus {unBus :: StateT BusState IO a}
+    deriving newtype (Functor, Applicative, Monad, MonadIO, MonadFail)
 
-instance Applicative (Bus r) where
-    {-# INLINE pure #-}
-    pure a = MkBus $ \bus cont -> cont bus a
-
-    {-# INLINE liftA2 #-}
-    liftA2 f (MkBus a) (MkBus b) = MkBus $ \bus cont ->
-        a bus $ \bus' a' -> b bus' $ \bus'' b' -> cont bus'' (f a' b')
-
-instance Monad (Bus r) where
-    {-# INLINE (>>=) #-}
-    (MkBus a) >>= next = MkBus $ \bus cont ->
-        a bus $ \bus' a' -> unBus (next a') bus' $ \bus'' res -> cont bus'' res
-
-instance MonadIO (Bus r) where
-    {-# INLINE liftIO #-}
-    liftIO io = MkBus $ \bus cont -> io >>= cont bus
-
-instance MonadFail (Bus r) where
-    {-# INLINE fail #-}
-    fail = liftIO . fail
-
-instance MonadState BusState (Bus r) where
+instance MonadState BusState Bus where
     {-# INLINE set #-}
-    set bus' = MkBus $ \_ cont -> cont bus' ()
+    set bus' = MkBus $ State.modify (const bus')
     {-# INLINE get #-}
-    get = MkBus $ \bus cont -> cont bus bus
+    get = MkBus State.get
 
 {-# INLINE runBus #-}
-runBus :: BusState -> Bus (a, BusState) a -> IO (a, BusState)
-runBus bus f = unBus f bus (\bus' a -> return (a, bus'))
+runBus :: BusState -> Bus a -> IO (a, BusState)
+runBus bus (MkBus f) = State.runStateT f bus
 
 {-# INLINE liftPPU #-}
-liftPPU :: PPU a -> Bus r a
-liftPPU f = MkBus $ \bus cont -> do
+liftPPU :: PPU a -> Bus a
+liftPPU f = MkBus $ StateT $ \bus -> do
     (res, ppuSt) <- runPPU (_ppuState bus) (_ppuPointers bus) (_cartridge bus) f
-    cont (bus{_ppuState = ppuSt}) res
+    pure (res, (bus{_ppuState = ppuSt}))
 
 {-# INLINE liftAPU #-}
-liftAPU :: APU a -> Bus r a
-liftAPU f = MkBus $ \bus cont -> do
+liftAPU :: APU a -> Bus a
+liftAPU f = MkBus $ StateT $ \bus -> do
     (!res, !apuSt', !cpuInterr') <- runAPU (_apuState bus) (_cpuInterrupt bus) f
-    cont (bus{_apuState = apuSt', _cpuInterrupt = cpuInterr'}) res
+    pure (res, (bus{_apuState = apuSt', _cpuInterrupt = cpuInterr'}))
 
 {-# INLINE liftController #-}
-liftController :: Controller (a, ControllerState) a -> Bus r a
-liftController f = MkBus $ \bus cont ->
+liftController :: Controller (a, ControllerState) a -> Bus a
+liftController f = MkBus $ StateT $ \bus ->
     let
         (res, controller') = runController f (_controller bus)
      in
-        cont (bus{_controller = controller'}) res
+        pure (res, (bus{_controller = controller'}))
 
-tick :: Int -> Bus r ()
-tick n = MkBus $ \bus cont -> do
+tick :: Int -> Bus ()
+tick n = MkBus $ StateT $ \bus -> do
     let unsleptCycles_ = n + _unsleptCycles bus
     (newLastSleepTime, newUnsleptCycles) <-
         _cycleCallback bus (_lastSleepTime bus) unsleptCycles_
@@ -99,13 +81,13 @@ tick n = MkBus $ \bus cont -> do
         then do
             _onNewFrame bus' bus'
             controller' <- liftIO (_pollControls bus' $ _controller bus')
-            cont bus'{_controller = controller'} ()
+            pure ((), bus'{_controller = controller'})
         else
-            cont bus' ()
+            pure ((), bus')
 
 data BusReadOutput = OpenBus | DataBus Byte | Internal Byte
 
-instance MemoryInterface () (Bus r) where
+instance MemoryInterface () Bus where
     readByte idx () =
         go >>= \case
             DataBus byte -> (dataBus .= byte) $> byte
