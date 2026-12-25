@@ -26,13 +26,13 @@ runAPU !st !s (MkAPU f) = do
     (res, (st', interr)) <- State.runStateT f (st, s)
     pure (res, st', interr)
 
-instance MonadState APUState (APU) where
+instance MonadState APUState APU where
     {-# INLINE get #-}
     get = MkAPU $ State.gets fst
     {-# INLINE set #-}
     set interr' = MkAPU $ State.modify (first (const interr'))
 
-instance MonadState InterruptStatus (APU) where
+instance MonadState InterruptStatus APU where
     {-# INLINE get #-}
     get = MkAPU $ State.gets snd
     {-# INLINE set #-}

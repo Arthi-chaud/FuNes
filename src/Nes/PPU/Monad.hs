@@ -31,6 +31,8 @@ module Nes.PPU.Monad (
 
 import Control.Monad
 import Control.Monad.IO.Class
+import Control.Monad.State.Strict (StateT)
+import qualified Control.Monad.State.Strict as State
 import Data.Bits
 import qualified Data.ByteString as BS
 import Data.Foldable (foldlM)
@@ -45,58 +47,29 @@ import Nes.PPU.Pointers
 import Nes.PPU.State
 import Nes.Rom (Mirroring (..), Rom, chrRom)
 
-newtype PPU r a = MkPPU
+newtype PPU a = MkPPU
     { unPPU ::
-        PPUState ->
-        PPUPointers ->
-        Rom ->
-        ( PPUState ->
-          PPUPointers ->
-          a ->
-          IO r
-        ) -> -- Continuation
-        IO r
+        StateT
+            ( PPUState
+            , PPUPointers
+            , Rom
+            )
+            IO
+            a
     }
-    deriving (Functor)
+    deriving newtype (Functor, Applicative, Monad, MonadIO)
 
 {-# INLINE runPPU #-}
-runPPU :: PPUState -> PPUPointers -> Rom -> PPU (a, PPUState) a -> IO (a, PPUState)
-runPPU st ptrs rom f = unPPU op st ptrs rom $ \_ _ a -> return a
-  where
-    op = f >>= \a -> gets (a,)
+runPPU :: PPUState -> PPUPointers -> Rom -> PPU a -> IO (a, PPUState)
+runPPU st ptrs rom (MkPPU f) = State.runStateT f (st, ptrs, rom) <&> \(a, (st', _, _)) -> (a, st')
 
-instance Applicative (PPU r) where
-    {-# INLINE pure #-}
-    pure a = MkPPU $ \st ptr _ cont -> cont st ptr a
-
-    {-# INLINE liftA2 #-}
-    liftA2 f (MkPPU a) (MkPPU b) = MkPPU $ \st ptr rom cont ->
-        a st ptr rom $ \st' ptr' aRes ->
-            b st' ptr' rom $ \st'' ptr'' bRes ->
-                cont st'' ptr'' (f aRes bRes)
-
-instance Monad (PPU r) where
-    {-# INLINE (>>=) #-}
-    (MkPPU a) >>= next = MkPPU $ \st ptr rom cont ->
-        a st ptr rom $ \st' ptr' aRes ->
-            unPPU (next aRes) st' ptr' rom cont
-
-instance (MonadIO (PPU r)) where
-    {-# INLINE liftIO #-}
-    liftIO io = MkPPU $ \st ptr _ cont ->
-        io >>= cont st ptr
-
-instance (MonadFail (PPU r)) where
-    {-# INLINE fail #-}
-    fail s = liftIO $ fail s
-
-instance MonadState PPUState (PPU r) where
+instance MonadState PPUState PPU where
     {-# INLINE get #-}
-    get = MkPPU $ \st ptr _ cont -> cont st ptr st
+    get = MkPPU $ State.gets (\(st, _, _) -> st)
     {-# INLINE set #-}
-    set st' = MkPPU $ \_ ptr _ cont -> cont st' ptr ()
+    set st' = MkPPU $ State.modify (\(_, ptrs, rom) -> (st', ptrs, rom))
 
-tick :: Int -> PPU r Bool
+tick :: Int -> PPU Bool
 tick cycles_ = do
     cycles += cycles_
     newCycles <- use cycles
@@ -120,7 +93,7 @@ tick cycles_ = do
                 else return False
         else return False
 
-isSpriteZeroHit :: Int -> PPU r Bool
+isSpriteZeroHit :: Int -> PPU Bool
 isSpriteZeroHit cycle_ = do
     scanline_ <- use scanline
     line <- unAddr . byteToAddr <$> (readByte 0 =<< withPointers oamData)
@@ -129,17 +102,16 @@ isSpriteZeroHit cycle_ = do
     return $ (line == scanline_) && col <= cycle_ && showSprites
 
 {-# INLINE withPointers #-}
-withPointers :: (PPUPointers -> a) -> PPU r a
-withPointers f = MkPPU $ \st ptr _ cont ->
-    cont st ptr (f ptr)
+withPointers :: (PPUPointers -> a) -> PPU a
+withPointers f = MkPPU $ State.gets (\(_, ptrs, _) -> f ptrs)
 
 {-# INLINE incrementVramAddr #-}
-incrementVramAddr :: PPU r ()
+incrementVramAddr :: PPU ()
 incrementVramAddr = do
     incr <- uses controlRegister vramAddrIncrement
     addressRegister %= addressRegisterIncrement incr
 
-readStatus :: PPU r Byte
+readStatus :: PPU Byte
 readStatus = do
     byte <- uses statusRegister unSR
     statusRegister %= clearFlag VBlankStarted
@@ -147,13 +119,13 @@ readStatus = do
     scrollRegister %= scrollRegisterResetLatch
     return byte
 
-readOamData :: PPU r Byte
+readOamData :: PPU Byte
 readOamData = do
     oam <- withPointers oamData
     addr <- use oamOffset
     readByte (byteToAddr addr) oam
 
-writeOamData :: Byte -> PPU r ()
+writeOamData :: Byte -> PPU ()
 writeOamData byte = do
     oam <- withPointers oamData
     addr <- use oamOffset
@@ -161,14 +133,14 @@ writeOamData byte = do
     oamOffset .= (addr + 1)
 
 {-# INLINE writeListToOam #-}
-writeListToOam :: [Byte] -> PPU r ()
+writeListToOam :: [Byte] -> PPU ()
 writeListToOam = foldlM (\_ item -> writeOamData item) ()
 
 {-# INLINE writeToAddressRegister #-}
-writeToAddressRegister :: Byte -> PPU r ()
+writeToAddressRegister :: Byte -> PPU ()
 writeToAddressRegister byte = addressRegister %= addressRegisterUpdate byte
 
-writeToControlRegister :: Byte -> PPU r ()
+writeToControlRegister :: Byte -> PPU ()
 writeToControlRegister byte = do
     oldNmi <- uses controlRegister $ getFlag GenerateNMI
     let newCR = MkCR byte
@@ -179,14 +151,14 @@ writeToControlRegister byte = do
         nmiInterrupt .= True
 
 {-# INLINE setScrollRegister #-}
-setScrollRegister :: Byte -> PPU r ()
+setScrollRegister :: Byte -> PPU ()
 setScrollRegister byte = scrollRegister %= scrollRegisterWrite byte
 
 {-# INLINE withCartridge #-}
-withCartridge :: (Rom -> a) -> PPU r a
-withCartridge f = MkPPU $ \st ptrs rom cont -> cont st ptrs (f rom)
+withCartridge :: (Rom -> a) -> PPU a
+withCartridge f = MkPPU $ State.gets (\(_, _, rom) -> f rom)
 
-readData :: PPU r Byte
+readData :: PPU Byte
 readData = do
     addr <- uses addressRegister addressRegisterGet
     res <- go addr
@@ -220,7 +192,7 @@ readData = do
             liftIO $ putStrLn "Unexpected access to mirrored space"
             return 0
 
-writeData :: Byte -> PPU r ()
+writeData :: Byte -> PPU ()
 writeData byte = do
     addr <- uses addressRegister addressRegisterGet
     incrementVramAddr

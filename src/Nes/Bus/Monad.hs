@@ -56,7 +56,7 @@ runBus :: BusState -> Bus (a, BusState) a -> IO (a, BusState)
 runBus bus f = unBus f bus (\bus' a -> return (a, bus'))
 
 {-# INLINE liftPPU #-}
-liftPPU :: PPU (a, PPUState) a -> Bus r a
+liftPPU :: PPU a -> Bus r a
 liftPPU f = MkBus $ \bus cont -> do
     (res, ppuSt) <- runPPU (_ppuState bus) (_ppuPointers bus) (_cartridge bus) f
     cont (bus{_ppuState = ppuSt}) res
