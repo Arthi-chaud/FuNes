@@ -1,5 +1,3 @@
-{-# OPTIONS_GHC -Wno-unrecognised-pragmas #-}
-
 module Main (main) where
 
 import Control.Concurrent (forkIO, killThread)
@@ -84,7 +82,7 @@ main = do
             (sampleCallback sampleVector vectorCursor)
             tickCallback
             filterThread
-    void $ runProgram bus (pure ())
+    void $ runProgram bus (pure True)
     closeAudioDevice device
     killFilterThread filterThread
     killThread renderThreadId
@@ -111,10 +109,10 @@ audioCallback samples cursorRef fmt buffer = case fmt of
             V.set buffer 0
         V.copy (V.slice 0 nToCopy buffer) (V.slice 0 nToCopy samples)
         -- If more samples are ready
-        if cursor >= bufferLen
+        if cursor > bufferLen
             then do
                 let toShift = cursor - bufferLen
-                V.unsafeCopy (V.slice 0 toShift samples) (V.slice (cursor - 1) toShift samples)
+                V.unsafeCopy (V.slice 0 toShift samples) (V.slice bufferLen toShift samples)
                 writeIORef cursorRef toShift
             else
                 writeIORef cursorRef 0
