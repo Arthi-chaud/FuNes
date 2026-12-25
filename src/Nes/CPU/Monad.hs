@@ -32,6 +32,8 @@ module Nes.CPU.Monad (
 
 import Control.Monad.IO.Class
 import Control.Monad.State.Strict (StateT (StateT), runStateT)
+import qualified Control.Monad.State.Strict as State
+import Data.Bifunctor
 import Data.Bits (Bits (shiftR))
 import Nes.Bus.Constants
 import Nes.Bus.Monad (Bus, runBus)
@@ -55,15 +57,15 @@ runCPU (MkCPU st) cpu bus = runStateT st (cpu, bus)
 
 instance MonadState CPUState CPU where
     {-# INLINE set #-}
-    set st' = MkCPU $ StateT $ \(_, bus) -> pure ((), (st', bus))
+    set st' = MkCPU $ State.modify (first (const st'))
     {-# INLINE get #-}
-    get = MkCPU $ StateT $ \st@(cpu, _) -> pure (cpu, st)
+    get = MkCPU $ State.gets fst
 
 instance MonadState BusState CPU where
     {-# INLINE set #-}
-    set bus' = MkCPU $ StateT $ \(st, _) -> pure ((), (st, bus'))
+    set bus' = MkCPU $ State.modify (second (const bus'))
     {-# INLINE get #-}
-    get = MkCPU $ StateT $ \st@(_, bus) -> pure (bus, st)
+    get = MkCPU $ State.gets snd
 
 instance MonadState InterruptStatus CPU where
     {-# INLINE set #-}

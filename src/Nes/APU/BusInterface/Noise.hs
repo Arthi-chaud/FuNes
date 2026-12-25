@@ -10,7 +10,7 @@ import Nes.Internal.MonadState
 import Nes.Memory
 
 {-# INLINE write400C #-}
-write400C :: Byte -> APU r ()
+write400C :: Byte -> APU ()
 write400C byte = do
     let haltLC = byte `testBit` 5
         constVol = byte `testBit` 4
@@ -19,14 +19,14 @@ write400C byte = do
     noise %= withLengthCounter (\lc -> lc{isHalted = haltLC})
 
 {-# INLINE write400E #-}
-write400E :: Byte -> APU r ()
+write400E :: Byte -> APU ()
 write400E byte = do
     let modeFlag = byte `testBit` 7
         periodIndex = byteToInt $ byte .&. 0b1111
     noise %= \t -> t{period = getPeriodValue periodIndex, useBit6ForFeedback = modeFlag}
 
 {-# INLINE write400F #-}
-write400F :: Byte -> APU r ()
+write400F :: Byte -> APU ()
 write400F byte = do
     let newLCLoad = byteToInt $ byte `shiftR` 3
     noise

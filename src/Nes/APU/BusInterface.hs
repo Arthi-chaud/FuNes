@@ -13,7 +13,7 @@ import Nes.APU.Monad
 import Nes.Memory (Addr, Byte (..))
 
 {-# INLINE writeToAPU #-}
-writeToAPU :: Addr -> Byte -> APU r ()
+writeToAPU :: Addr -> Byte -> APU ()
 writeToAPU addr = case addr of
     -- Pulse 1
     0x4000 -> write4000
@@ -45,7 +45,7 @@ writeToAPU addr = case addr of
     _ -> const (return ())
 
 {-# INLINE readFromAPU #-}
-readFromAPU :: Addr -> APU r (Maybe Byte)
+readFromAPU :: Addr -> APU (Maybe Byte)
 readFromAPU = \case
     -- TODO Not open bus
     -- TODO Bit 5 is open bus.

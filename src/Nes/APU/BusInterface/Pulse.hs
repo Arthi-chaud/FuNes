@@ -25,15 +25,15 @@ import Nes.Internal.MonadState
 import Nes.Memory
 
 {-# INLINE write4000 #-}
-write4000 :: Byte -> APU r ()
+write4000 :: Byte -> APU ()
 write4000 = writePulseFirstByte pulse1
 
 {-# INLINE write4004 #-}
-write4004 :: Byte -> APU r ()
+write4004 :: Byte -> APU ()
 write4004 = writePulseFirstByte pulse2
 
 {-# INLINE writePulseFirstByte #-}
-writePulseFirstByte :: Lens' APUState Pulse -> Byte -> APU r ()
+writePulseFirstByte :: Lens' APUState Pulse -> Byte -> APU ()
 writePulseFirstByte l byte = do
     let duty = byte `shiftR` 6
         haltLC = byte `testBit` 5
@@ -52,15 +52,15 @@ writePulseFirstByte l byte = do
     l %= \p -> p{dutyIndex = fromIntegral $ unByte duty}
 
 {-# INLINE write4001 #-}
-write4001 :: Byte -> APU r ()
+write4001 :: Byte -> APU ()
 write4001 = writePulseSecondByte pulse1
 
 {-# INLINE write4005 #-}
-write4005 :: Byte -> APU r ()
+write4005 :: Byte -> APU ()
 write4005 = writePulseSecondByte pulse2
 
 {-# INLINE writePulseSecondByte #-}
-writePulseSecondByte :: Lens' APUState Pulse -> Byte -> APU r ()
+writePulseSecondByte :: Lens' APUState Pulse -> Byte -> APU ()
 writePulseSecondByte l byte = do
     let enabledFlag = byte `testBit` 7
         divPeriod = 1 + ((byte `shiftR` 4) .&. 0b111)
@@ -81,30 +81,30 @@ writePulseSecondByte l byte = do
     l %= updateTargetPeriod
 
 {-# INLINE write4002 #-}
-write4002 :: Byte -> APU r ()
+write4002 :: Byte -> APU ()
 write4002 = writePulseThirdByte pulse1
 
 {-# INLINE write4006 #-}
-write4006 :: Byte -> APU r ()
+write4006 :: Byte -> APU ()
 write4006 = writePulseThirdByte pulse2
 
 {-# INLINE writePulseThirdByte #-}
-writePulseThirdByte :: Lens' APUState Pulse -> Byte -> APU r ()
+writePulseThirdByte :: Lens' APUState Pulse -> Byte -> APU ()
 writePulseThirdByte l byte =
     l %= \p ->
         let newPeriod = (period p .&. 0b11100000000) .|. byteToInt byte
          in updateTargetPeriod $ p{period = newPeriod}
 
 {-# INLINE write4003 #-}
-write4003 :: Byte -> APU r ()
+write4003 :: Byte -> APU ()
 write4003 = writePulseFourthByte pulse1
 
 {-# INLINE write4007 #-}
-write4007 :: Byte -> APU r ()
+write4007 :: Byte -> APU ()
 write4007 = writePulseFourthByte pulse2
 
 {-# INLINE writePulseFourthByte #-}
-writePulseFourthByte :: Lens' APUState Pulse -> Byte -> APU r ()
+writePulseFourthByte :: Lens' APUState Pulse -> Byte -> APU ()
 writePulseFourthByte l byte =
     l %= \p ->
         let newPeriod = ((byteToInt byte .&. 0b111) `shiftL` 8) .|. (period p .&. 0b11111111)

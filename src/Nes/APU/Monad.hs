@@ -7,55 +7,39 @@ module Nes.APU.Monad (
 ) where
 
 import Control.Monad.IO.Class
+import Control.Monad.State.Strict (StateT)
+import qualified Control.Monad.State.Strict as State
+import Data.Bifunctor
 import Nes.APU.State
 import Nes.APU.State.DMC
 import Nes.Internal.MonadState
 import Nes.Interrupt
 
-newtype APU r a = MkAPU
-    { unAPU :: APUState -> InterruptStatus -> (APUState -> InterruptStatus -> a -> IO r) -> IO r
+newtype APU a = MkAPU
+    { unAPU :: StateT (APUState, InterruptStatus) IO a
     }
-    deriving (Functor)
-
-instance Applicative (APU r) where
-    {-# INLINE pure #-}
-    pure a = MkAPU $ \(!st) (!interr) cont -> cont st interr a
-
-    {-# INLINE liftA2 #-}
-    liftA2 f (MkAPU a) (MkAPU b) = MkAPU $ \(!st) (!interr) cont ->
-        a st interr $ \(!st') (!interr') !a' -> b st' interr' $ \(!st'') (!interr'') !b' -> cont st'' interr'' (f a' b')
-
-instance Monad (APU r) where
-    {-# INLINE (>>=) #-}
-    (MkAPU a) >>= next = MkAPU $ \st interr cont ->
-        a st interr $ \(!st') (!interr') (!a') -> unAPU (next a') st' interr' cont
-
-instance MonadIO (APU r) where
-    {-# INLINE liftIO #-}
-    liftIO io = MkAPU $ \st interr cont -> io >>= cont st interr
-
-instance MonadFail (APU r) where
-    {-# INLINE fail #-}
-    fail = liftIO . fail
+    deriving newtype (Functor, Applicative, Monad, MonadIO, MonadFail)
 
 {-# INLINE runAPU #-}
-runAPU :: APUState -> InterruptStatus -> APU (a, APUState, InterruptStatus) a -> IO (a, APUState, InterruptStatus)
-runAPU !st !s f = unAPU f st s $ \(!st') (!interr) a -> return (a, st', interr)
+runAPU :: APUState -> InterruptStatus -> APU a -> IO (a, APUState, InterruptStatus)
+runAPU !st !s (MkAPU f) = do
+    (res, (st', interr)) <- State.runStateT f (st, s)
+    pure (res, st', interr)
 
-instance MonadState APUState (APU r) where
+instance MonadState APUState (APU) where
     {-# INLINE get #-}
-    get = MkAPU $ \st interr cont -> cont st interr st
+    get = MkAPU $ State.gets fst
     {-# INLINE set #-}
-    set st' = MkAPU $ \_ (!interr) cont -> cont st' interr ()
+    set interr' = MkAPU $ State.modify (first (const interr'))
 
-instance MonadState InterruptStatus (APU r) where
+instance MonadState InterruptStatus (APU) where
     {-# INLINE get #-}
-    get = MkAPU $ \st interr cont -> cont st interr interr
+    get = MkAPU $ State.gets snd
     {-# INLINE set #-}
-    set interr' = MkAPU $ \st _ cont -> cont st interr' ()
+    set interr' = MkAPU $ State.modify (second (const interr'))
 
 {-# INLINE modifyDMCAndInterrupt #-}
-modifyDMCAndInterrupt :: (DMC -> InterruptStatus -> (DMC, InterruptStatus)) -> APU r ()
+modifyDMCAndInterrupt :: (DMC -> InterruptStatus -> (DMC, InterruptStatus)) -> APU ()
 modifyDMCAndInterrupt f = do
     dmc' <- use dmc
     i <- get

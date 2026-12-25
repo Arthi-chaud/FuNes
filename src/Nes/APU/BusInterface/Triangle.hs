@@ -14,7 +14,7 @@ import Nes.Internal.MonadState
 import Nes.Memory
 
 {-# INLINE write4008 #-}
-write4008 :: Byte -> APU r ()
+write4008 :: Byte -> APU ()
 write4008 byte = do
     let control = byte `testBit` 7
         reload = byteToInt $ byte `clearBit` 7
@@ -22,14 +22,14 @@ write4008 byte = do
     triangle %= (\t -> t{controlFlag = control, reloadValue = reload})
 
 {-# INLINE write400A #-}
-write400A :: Byte -> APU r ()
+write400A :: Byte -> APU ()
 write400A periodLow =
     triangle %= \t ->
         let newPeriod = (period t .&. 0b11100000000) .|. byteToInt periodLow
          in t{period = newPeriod}
 
 {-# INLINE write400B #-}
-write400B :: Byte -> APU r ()
+write400B :: Byte -> APU ()
 write400B byte =
     triangle %= \t ->
         let timerHigh = byteToInt $ byte .&. 0b111
