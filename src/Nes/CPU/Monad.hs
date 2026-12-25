@@ -73,7 +73,7 @@ instance MonadState InterruptStatus CPU where
     {-# INLINE get #-}
     get = gets _cpuInterrupt
 
-liftBus :: Bus (a, BusState) a -> CPU a
+liftBus :: Bus a -> CPU a
 liftBus f = MkCPU $ StateT $ \(cpu, bus) -> do
     (res, bus') <- runBus bus f
     pure (res, (cpu, bus'))
@@ -83,7 +83,7 @@ liftBus f = MkCPU $ StateT $ \(cpu, bus) -> do
 -- When using it, ticks ARE NOT taken into account.
 -- For testing purposes
 {-# INLINE unsafeLiftBus #-}
-unsafeLiftBus :: Bus (a, BusState) a -> CPU a
+unsafeLiftBus :: Bus a -> CPU a
 unsafeLiftBus f = MkCPU $ StateT $ \(cpu, bus) -> do
     (res, _) <- runBus bus f
     pure (res, (cpu, bus))
