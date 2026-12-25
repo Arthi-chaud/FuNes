@@ -239,7 +239,7 @@ spec = do
 noSetup :: PPUState -> PPUPointers -> IO PPUState
 noSetup = const . return
 
-withNewPPU :: (PPUState -> PPUPointers -> IO PPUState) -> PPU (a, PPUState) a -> (a -> PPUState -> PPUPointers -> IO b) -> IO b
+withNewPPU :: (PPUState -> PPUPointers -> IO PPUState) -> PPU a -> (a -> PPUState -> PPUPointers -> IO b) -> IO b
 withNewPPU setup op next = do
     let st = newPPUState Horizontal
     ptrs <- newPPUPointers
@@ -247,7 +247,7 @@ withNewPPU setup op next = do
     (res, st'') <- runPPU st' ptrs unsafeEmptyRom op
     next res st'' ptrs
 
-withPPU :: PPUState -> PPUPointers -> PPU (a, PPUState) a -> (a -> PPUState -> IO b) -> IO b
+withPPU :: PPUState -> PPUPointers -> PPU a -> (a -> PPUState -> IO b) -> IO b
 withPPU st ptrs op next = do
     (res, st'') <- runPPU st ptrs unsafeEmptyRom op
     next res st''

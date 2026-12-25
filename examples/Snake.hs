@@ -49,7 +49,7 @@ main = do
     let cpuState = newCPUState{_pc = programOffset}
     bus <- newBusState unsafeEmptyRom (\_ -> pure ()) pure (\_ -> pure ()) (curry pure) newNoopFilterThread
     loadProgramToMemory gameCode bus
-    _ <- runProgram' cpuState bus (callback frame texture renderer)
+    _ <- runProgram' cpuState bus (True <$ callback frame texture renderer)
     destroyRenderer renderer
 
 callback :: IOUArray Int Word8 -> Texture -> Renderer -> CPU ()
