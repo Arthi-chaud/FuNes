@@ -21,7 +21,7 @@ import Prelude hiding (and)
 
 data OpType = Official | Unofficial deriving (Eq)
 
-type OpCodeEntry r = (ByteString, AddressingMode -> CPU r (), AddressingMode, OpType)
+type OpCodeEntry r = (ByteString, AddressingMode -> CPU (), AddressingMode, OpType)
 
 -- | Maps op code to the function that executes it and the addressing mode
 opcodeMap :: Map Byte (OpCodeEntry r)

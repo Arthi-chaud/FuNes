@@ -32,7 +32,7 @@ signalVectorAddr = \case
     NMI -> 0xfffa
     IRQ _ -> 0xfffe
 
-handleInterrupt :: CPU r ()
+handleInterrupt :: CPU ()
 handleInterrupt = do
     maskInterrupt <- uses status $ getFlag InterruptDisable
     pendingSignal <- signalFromInterrupt <$> use cpuInterrupt

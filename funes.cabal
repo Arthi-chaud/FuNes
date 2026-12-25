@@ -1,6 +1,6 @@
 cabal-version: 2.2
 
--- This file has been generated from package.yaml by hpack version 0.37.0.
+-- This file has been generated from package.yaml by hpack version 0.39.1.
 --
 -- see: https://github.com/sol/hpack
 
@@ -113,6 +113,7 @@ library
       TypeFamilies
       DeriveFunctor
       GeneralizedNewtypeDeriving
+      DerivingStrategies
   ghc-options: -Wall -Wcompat -Widentities -Wincomplete-record-updates -Wincomplete-uni-patterns -Wmissing-export-lists -Wmissing-home-modules -Wpartial-fields -Wredundant-constraints -O2
   build-depends:
       array
@@ -120,6 +121,7 @@ library
     , bytestring
     , containers
     , lens
+    , mtl
     , vector
   default-language: Haskell2010
 
@@ -149,6 +151,7 @@ executable fake-snake
       TypeFamilies
       DeriveFunctor
       GeneralizedNewtypeDeriving
+      DerivingStrategies
   ghc-options: -Wall -Wcompat -Widentities -Wincomplete-record-updates -Wincomplete-uni-patterns -Wmissing-export-lists -Wmissing-home-modules -Wpartial-fields -Wredundant-constraints -O2 -threaded -rtsopts -with-rtsopts=-N
   build-depends:
       array
@@ -157,6 +160,7 @@ executable fake-snake
     , containers
     , funes
     , lens
+    , mtl
     , random
     , sdl2
     , vector
@@ -189,6 +193,7 @@ executable funes-exe
       TypeFamilies
       DeriveFunctor
       GeneralizedNewtypeDeriving
+      DerivingStrategies
   ghc-options: -Wall -Wcompat -Widentities -Wincomplete-record-updates -Wincomplete-uni-patterns -Wmissing-export-lists -Wmissing-home-modules -Wpartial-fields -Wredundant-constraints -O2 -threaded -rtsopts -with-rtsopts=-N
   build-depends:
       array
@@ -197,6 +202,7 @@ executable funes-exe
     , containers
     , funes
     , lens
+    , mtl
     , sdl2
     , vector
   default-language: Haskell2010
@@ -228,6 +234,7 @@ test-suite nestest
       TypeFamilies
       DeriveFunctor
       GeneralizedNewtypeDeriving
+      DerivingStrategies
   ghc-options: -Wall -Wcompat -Widentities -Wincomplete-record-updates -Wincomplete-uni-patterns -Wmissing-export-lists -Wmissing-home-modules -Wpartial-fields -Wredundant-constraints -O2 -threaded -rtsopts -with-rtsopts=-N
   build-depends:
       array
@@ -237,6 +244,7 @@ test-suite nestest
     , funes
     , hspec
     , lens
+    , mtl
     , vector
   default-language: Haskell2010
 
@@ -282,6 +290,7 @@ test-suite unit
       TypeFamilies
       DeriveFunctor
       GeneralizedNewtypeDeriving
+      DerivingStrategies
   ghc-options: -Wall -Wcompat -Widentities -Wincomplete-record-updates -Wincomplete-uni-patterns -Wmissing-export-lists -Wmissing-home-modules -Wpartial-fields -Wredundant-constraints -O2 -threaded -rtsopts -with-rtsopts=-N
   build-depends:
       array
@@ -291,5 +300,6 @@ test-suite unit
     , funes
     , hspec
     , lens
+    , mtl
     , vector
   default-language: Haskell2010

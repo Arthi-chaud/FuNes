@@ -18,7 +18,7 @@ import Nes.Memory
 -- | Sets the program counter to the address specified by the operand
 --
 -- https://www.nesdev.org/obelisk-6502-guide/reference.html#JMP
-jmp :: AddressingMode -> CPU r ()
+jmp :: AddressingMode -> CPU ()
 jmp Absolute = usesM pc (`readAddr` ()) >>= (pc .=)
 -- See https://www.nesdev.org/wiki/Instruction_reference#JMP
 -- And https://github.com/bugzmanov/nes_ebook/blob/785b9ed8b803d9f4bd51274f4d0c68c14a1b3a8b/code/ch3.4/src/cpu.rs#L692
@@ -37,7 +37,7 @@ jmp _ = fail "Unsupported addressing mode"
 -- | Jump to Subroutine
 --
 -- https://www.nesdev.org/obelisk-6502-guide/reference.html#JSR
-jsr :: CPU r ()
+jsr :: CPU ()
 jsr = do
     pc' <- use pc
     pushAddrStack (pc' + 2 - 1)
@@ -48,7 +48,7 @@ jsr = do
 --
 -- Pulls the PC from the stack
 -- https://www.nesdev.org/obelisk-6502-guide/reference.html#RTS
-rts :: CPU r ()
+rts :: CPU ()
 rts = do
     tick 2
     res <- popStackAddr
@@ -60,7 +60,7 @@ rts = do
 -- | Return from interrupt
 --
 -- https://www.nesdev.org/obelisk-6502-guide/reference.html#RTI
-rti :: CPU r ()
+rti :: CPU ()
 rti = do
     popStatusRegister
     (pc .=) =<< popStackAddr

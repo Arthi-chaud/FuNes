@@ -34,7 +34,7 @@ import Nes.Memory
 -- | Regisiter A + (_value in memory_) + Carry
 --
 -- https://www.nesdev.org/obelisk-6502-guide/reference.html#ADC
-adc :: AddressingMode -> CPU r ()
+adc :: AddressingMode -> CPU ()
 adc mode = do
     value <- getOperandAddr mode >>= (`readByte` ())
     addToRegisterA value
@@ -42,7 +42,7 @@ adc mode = do
 -- | Regisiter A - (_value in memory_) - (1 - Carry)
 --
 -- https://www.nesdev.org/obelisk-6502-guide/reference.html#SBC
-sbc :: AddressingMode -> CPU r ()
+sbc :: AddressingMode -> CPU ()
 sbc mode = do
     value <- getOperandAddr mode >>= (`readByte` ())
     addToRegisterA (negateByte value)
@@ -51,7 +51,7 @@ sbc mode = do
 --
 -- Source: https://github.com/bugzmanov/nes_ebook/blob/785b9ed8b803d9f4bd51274f4d0c68c14a1b3a8b/code/ch3.3/src/cpu.rs#L261
 {-# INLINE addToRegisterA #-}
-addToRegisterA :: Byte -> CPU r ()
+addToRegisterA :: Byte -> CPU ()
 addToRegisterA value = do
     carry <- uses status $ getFlag Carry
     regA :: Word16 <- fromIntegral . unByte <$> use registerA
@@ -71,7 +71,7 @@ addToRegisterA value = do
 -- | Increment value in memory
 --
 -- https://www.nesdev.org/obelisk-6502-guide/reference.html#INC
-inc :: AddressingMode -> CPU r ()
+inc :: AddressingMode -> CPU ()
 inc mode = do
     void $ modifyValueInMemory (+ 1) mode
     when (mode == AbsoluteX) tickOnce
@@ -79,7 +79,7 @@ inc mode = do
 -- | (Unofficial) Equivalent to INC value then SBC value
 --
 -- Aka ISC
-isb :: AddressingMode -> CPU r ()
+isb :: AddressingMode -> CPU ()
 isb mode = do
     byte <- modifyValueInMemory (+ 1) mode
     addToRegisterA (negateByte byte)
@@ -87,13 +87,13 @@ isb mode = do
 -- | Decrement value in memory
 --
 -- https://www.nesdev.org/obelisk-6502-guide/reference.html#DEC
-dec :: AddressingMode -> CPU r ()
+dec :: AddressingMode -> CPU ()
 dec mode = do
     void $ modifyValueInMemory (+ (-1)) mode
     when (mode == AbsoluteX) tickOnce
 
 {-# INLINE modifyValueInMemory #-}
-modifyValueInMemory :: (Byte -> Byte) -> AddressingMode -> CPU r Byte
+modifyValueInMemory :: (Byte -> Byte) -> AddressingMode -> CPU Byte
 modifyValueInMemory f mode = do
     addr <- getOperandAddr mode
     res <- f <$> readByte addr ()
@@ -105,17 +105,17 @@ modifyValueInMemory f mode = do
 -- | Decrement X register
 --
 -- https://www.nesdev.org/obelisk-6502-guide/reference.html#DEX
-dex :: CPU r ()
+dex :: CPU ()
 dex = decrementRegister X
 
 -- | Decrement Y register
 --
 -- https://www.nesdev.org/obelisk-6502-guide/reference.html#DEY
-dey :: CPU r ()
+dey :: CPU ()
 dey = decrementRegister Y
 
 {-# INLINE decrementRegister #-}
-decrementRegister :: Register -> CPU r ()
+decrementRegister :: Register -> CPU ()
 decrementRegister reg = do
     res <- uses (register reg) (\y -> y - 1)
     register reg .= res
@@ -124,17 +124,17 @@ decrementRegister reg = do
 -- | Increment the value of the X register
 --
 -- https://www.nesdev.org/obelisk-6502-guide/reference.html#INX
-inx :: CPU r ()
+inx :: CPU ()
 inx = incrementRegister X
 
 -- | Increment the value of the Y register
 --
 -- https://www.nesdev.org/obelisk-6502-guide/reference.html#INY
-iny :: CPU r ()
+iny :: CPU ()
 iny = incrementRegister Y
 
 {-# INLINE incrementRegister #-}
-incrementRegister :: Register -> CPU r ()
+incrementRegister :: Register -> CPU ()
 incrementRegister reg = do
     newRegY <- uses (register reg) (+ 1)
     register reg .= newRegY

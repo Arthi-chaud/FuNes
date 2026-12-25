@@ -8,7 +8,7 @@ import Nes.Memory (MemoryInterface (readByte))
 -- | No-op
 --
 -- https://www.nesdev.org/obelisk-6502-guide/reference.html#NOP
-noop :: AddressingMode -> CPU r ()
+noop :: AddressingMode -> CPU ()
 noop = \case
     None -> pure ()
     Accumulator -> pure ()
@@ -17,5 +17,5 @@ noop = \case
         void $ readByte addr ()
 
 -- | AKA Jam
-kil :: CPU r ()
+kil :: CPU ()
 kil = pure ()

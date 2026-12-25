@@ -25,23 +25,23 @@ import Nes.Memory
 -- | Load Register A
 --
 -- https://www.nesdev.org/obelisk-6502-guide/reference.html#LDA
-lda :: AddressingMode -> CPU r ()
+lda :: AddressingMode -> CPU ()
 lda = loadRegisterFromMemory A
 
 -- | Load Register X
 --
 -- https://www.nesdev.org/obelisk-6502-guide/reference.html#LDX
-ldx :: AddressingMode -> CPU r ()
+ldx :: AddressingMode -> CPU ()
 ldx = loadRegisterFromMemory X
 
 -- | Load Register Y
 --
 -- https://www.nesdev.org/obelisk-6502-guide/reference.html#LDY
-ldy :: AddressingMode -> CPU r ()
+ldy :: AddressingMode -> CPU ()
 ldy = loadRegisterFromMemory Y
 
 {-# INLINE loadRegisterFromMemory #-}
-loadRegisterFromMemory :: Register -> AddressingMode -> CPU r ()
+loadRegisterFromMemory :: Register -> AddressingMode -> CPU ()
 loadRegisterFromMemory reg mode = do
     argAddr <- getOperandAddr mode
     param <- readByte argAddr ()
@@ -51,23 +51,23 @@ loadRegisterFromMemory reg mode = do
 -- | Store the value of the A register in memory
 --
 -- https://www.nesdev.org/obelisk-6502-guide/reference.html#STA
-sta :: AddressingMode -> CPU r ()
+sta :: AddressingMode -> CPU ()
 sta = storeRegisterInMemory A
 
 -- | Store the value of the X register in memory
 --
 -- https://www.nesdev.org/obelisk-6502-guide/reference.html#STX
-stx :: AddressingMode -> CPU r ()
+stx :: AddressingMode -> CPU ()
 stx = storeRegisterInMemory X
 
 -- | Store the value of the Y register in memory
 --
 -- https://www.nesdev.org/obelisk-6502-guide/reference.html#STY
-sty :: AddressingMode -> CPU r ()
+sty :: AddressingMode -> CPU ()
 sty = storeRegisterInMemory Y
 
 {-# INLINE storeRegisterInMemory #-}
-storeRegisterInMemory :: Register -> AddressingMode -> CPU r ()
+storeRegisterInMemory :: Register -> AddressingMode -> CPU ()
 storeRegisterInMemory reg mode = do
     (addr, crosses) <- getOperandAddr' mode
     value <- use $ register reg
@@ -77,7 +77,7 @@ storeRegisterInMemory reg mode = do
     when shouldDummyRead $ void $ readByte addr () -- NOTE Not sure addr is correct
     writeByte value addr ()
 
-las :: AddressingMode -> CPU r ()
+las :: AddressingMode -> CPU ()
 las mode = do
     addr <- getOperandAddr mode
     byte <- readByte addr ()
