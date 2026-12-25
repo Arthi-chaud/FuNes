@@ -4,7 +4,7 @@ import Nes.CPU.Monad
 import Nes.Internal.MonadState
 import Nes.Interrupt
 
-brk :: CPU r ()
+brk :: CPU ()
 brk = do
     incrementPC
     modify $ \s -> s{irq = Just BRK}

@@ -17,6 +17,8 @@ dependencies:
   - array
   - vector
   - lens
+  - mtl
+
 default-extensions:
   - Strict
   - BinaryLiterals
@@ -35,6 +37,7 @@ default-extensions:
   - TypeFamilies
   - DeriveFunctor
   - GeneralizedNewtypeDeriving
+  - DerivingStrategies
 
 ghc-options:
   - -Wall

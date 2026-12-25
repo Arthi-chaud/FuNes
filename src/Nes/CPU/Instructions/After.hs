@@ -9,7 +9,7 @@ import Nes.Internal.MonadState
 import Nes.Memory
 
 {-# INLINE setZeroAndNegativeFlags #-}
-setZeroAndNegativeFlags :: Byte -> CPU r ()
+setZeroAndNegativeFlags :: Byte -> CPU ()
 setZeroAndNegativeFlags res =
     status
         %= ( setFlag' Zero (res == 0)

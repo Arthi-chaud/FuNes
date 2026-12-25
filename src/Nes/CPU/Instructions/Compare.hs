@@ -11,23 +11,23 @@ import Nes.Memory
 -- | Computes (Register A - _value in memory_)
 --
 -- https://www.nesdev.org/obelisk-6502-guide/reference.html#CMP
-cmp :: AddressingMode -> CPU r ()
+cmp :: AddressingMode -> CPU ()
 cmp = compareWithRegister A
 
 -- | Computes (Register X - _value in memory_)
 --
 -- https://www.nesdev.org/obelisk-6502-guide/reference.html#CPX
-cpx :: AddressingMode -> CPU r ()
+cpx :: AddressingMode -> CPU ()
 cpx = compareWithRegister X
 
 -- | Computes (Register Y - _value in memory_)
 --
 -- https://www.nesdev.org/obelisk-6502-guide/reference.html#CPY
-cpy :: AddressingMode -> CPU r ()
+cpy :: AddressingMode -> CPU ()
 cpy = compareWithRegister Y
 
 {-# INLINE compareWithRegister #-}
-compareWithRegister :: Register -> AddressingMode -> CPU r ()
+compareWithRegister :: Register -> AddressingMode -> CPU ()
 compareWithRegister reg mode = do
     value <- getOperandAddr mode >>= (`readByte` ())
     regValue <- use $ register reg

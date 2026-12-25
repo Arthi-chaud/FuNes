@@ -22,7 +22,7 @@ import Nes.Memory
 -- Source: https://www.nesdev.org/wiki/Programming_with_unofficial_opcodes
 
 -- | Equivalent to LDA then TAX, saves a couple of cycles
-lax :: AddressingMode -> CPU r ()
+lax :: AddressingMode -> CPU ()
 lax mode = do
     addr <- getOperandAddr mode
     byte <- readByte addr ()
@@ -31,7 +31,7 @@ lax mode = do
     setZeroAndNegativeFlags byte
 
 -- | Stores the bitwise AND of A and X. No flags are affected
-sax :: AddressingMode -> CPU r ()
+sax :: AddressingMode -> CPU ()
 sax mode = do
     dest <- getOperandAddr mode
     a <- use registerA
@@ -40,7 +40,7 @@ sax mode = do
     writeByte res dest ()
 
 -- | Equivalent to DEC value then CMP value, except supporting more addressing modes
-dcp :: AddressingMode -> CPU r ()
+dcp :: AddressingMode -> CPU ()
 dcp mode = do
     addr <- getOperandAddr mode
     value <- (+ (-1)) <$> readByte addr ()
@@ -51,32 +51,32 @@ dcp mode = do
     setZeroAndNegativeFlags (a - value)
 
 -- | (Unofficial) ROR and ADC
-rra :: AddressingMode -> CPU r ()
+rra :: AddressingMode -> CPU ()
 rra mode = do
     value <- ror_ mode
     addToRegisterA value
 
 -- | Source: https://forums.nesdev.org/viewtopic.php?t=8107
-shx :: AddressingMode -> CPU r ()
+shx :: AddressingMode -> CPU ()
 shx mode = do
     x <- use registerX
     operand <- usesM pc (`readAddr` ())
     sh' (const operand) (.&. x) (.&. x) mode
 
-shy :: AddressingMode -> CPU r ()
+shy :: AddressingMode -> CPU ()
 shy mode = do
     y <- use registerY
     operand <- usesM pc (`readAddr` ())
     sh' (const operand) (.&. y) (.&. y) mode
 
-sha :: AddressingMode -> CPU r ()
+sha :: AddressingMode -> CPU ()
 sha mode = do
     a <- use registerA
     x <- use registerX
     y <- use registerY
     sh' (\addr -> addr - byteToAddr y) (\h -> h .&. a .&. x) (\v -> v .&. a .&. x) mode
 
-shs :: AddressingMode -> CPU r ()
+shs :: AddressingMode -> CPU ()
 shs mode = do
     a <- use registerA
     x <- use registerX
@@ -90,7 +90,7 @@ sh' ::
     (Byte -> Byte) -> -- Compute the high byte of the destination addr. Arg is H + 1
     (Byte -> Byte) -> -- Compute the value to write. Arg is H + 1
     AddressingMode ->
-    CPU r ()
+    CPU ()
 sh' getHigh getDestHigh getValue mode = do
     (originalDest, crosses) <- getOperandAddr' mode
     let high = 1 + unsafeAddrToByte ((getHigh originalDest) `shiftR` 8)
@@ -102,10 +102,10 @@ sh' getHigh getDestHigh getValue mode = do
                 else originalDest
     writeByte value dest ()
 
-lxa :: AddressingMode -> CPU r ()
+lxa :: AddressingMode -> CPU ()
 lxa = lda >=> const tax
 
-axs :: AddressingMode -> CPU r ()
+axs :: AddressingMode -> CPU ()
 axs mode = do
     addr <- getOperandAddr mode
     byte <- readByte addr ()

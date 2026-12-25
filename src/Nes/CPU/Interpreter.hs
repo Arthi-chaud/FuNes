@@ -25,19 +25,27 @@ import Text.Printf
 -- The second argument is a callback run at each loop.
 --
 -- Returns the state of the CPU with the number of ellapsed ticks
-runProgram :: BusState -> CPU (CPUState, Integer) () -> IO (CPUState, Integer)
-runProgram prog callback = unCPU
-    (reset >> interpretWithCallback callback)
-    newCPUState
-    prog
-    $ \state' bus _ -> return (state', _cycles bus)
+runProgram :: BusState -> CPU () -> IO (CPUState, Integer)
+runProgram prog callback = do
+    ((), (cpu, bus)) <-
+        runCPU
+            (reset >> interpretWithCallback callback)
+            newCPUState
+            prog
+    return (cpu, _cycles bus)
 
 -- | Same as 'runProgram', but uses a given state
-runProgram' :: CPUState -> BusState -> CPU (CPUState, Integer) () -> IO (CPUState, Integer)
-runProgram' state prog callback = unCPU (interpretWithCallback callback) state prog $ \state' bus _ -> return (state', _cycles bus)
+runProgram' :: CPUState -> BusState -> CPU () -> IO (CPUState, Integer)
+runProgram' state prog callback = do
+    ((), (cpu, bus)) <-
+        runCPU
+            (interpretWithCallback callback)
+            state
+            prog
+    return (cpu, _cycles bus)
 
 -- | Interpretation loop of the program
-interpretWithCallback :: CPU r () -> CPU r ()
+interpretWithCallback :: CPU () -> CPU ()
 interpretWithCallback callback = do
     hasNmiInterrupt <-
         liftBus

@@ -40,7 +40,7 @@ data AddressingMode
 -- Will shift PC accordingly and ticks once when page is crossed
 --
 -- Source: https://bugzmanov.github.io/nes_ebook/chapter_3_2.html
-getOperandAddr :: AddressingMode -> CPU r Addr
+getOperandAddr :: AddressingMode -> CPU Addr
 getOperandAddr mode = do
     (res, crosses) <- getOperandAddr' mode
     when (crosses && mode /= IndirectY && mode /= AbsoluteY && mode /= AbsoluteX) tickOnce
@@ -49,7 +49,7 @@ getOperandAddr mode = do
 -- | Gives the address of the current op code's parameter
 --
 -- Will shift PC accordingly, but does not tick when page is crossed
-getOperandAddr' :: AddressingMode -> CPU r (Addr, Bool)
+getOperandAddr' :: AddressingMode -> CPU (Addr, Bool)
 getOperandAddr' mode = do
     (res, crosses) <- getOperandAddr'' mode
     let offset = Addr $ fromIntegral $ getOperandSize mode
@@ -59,7 +59,7 @@ getOperandAddr' mode = do
 -- | Gives the address of the current op code's parameter
 --
 -- Does not shift the PC, does not tick when page is crossed by tick when reading bytes
-getOperandAddr'' :: AddressingMode -> CPU r (Addr, Bool)
+getOperandAddr'' :: AddressingMode -> CPU (Addr, Bool)
 getOperandAddr'' = \case
     Accumulator -> fail "Do not use this function when the mode is Accumulator"
     Immediate -> (,False) <$> use pc
@@ -113,7 +113,7 @@ getOperandAddr'' = \case
     None -> fail $ printf "Mode not supported: %s" $ show None
 
 {-# INLINE zeroPageAddressing #-}
-zeroPageAddressing :: Register -> CPU r (Addr, Bool)
+zeroPageAddressing :: Register -> CPU (Addr, Bool)
 zeroPageAddressing reg = do
     pos <- usesM pc (`readByte` ())
     regVal <- use $ register reg
@@ -121,7 +121,7 @@ zeroPageAddressing reg = do
     return (byteToAddr $ pos + regVal, False)
 
 {-# INLINE absoluteAddressing #-}
-absoluteAddressing :: Register -> CPU r (Addr, Bool)
+absoluteAddressing :: Register -> CPU (Addr, Bool)
 absoluteAddressing reg = do
     base <- usesM pc (`readAddr` ())
     offset <- use $ register reg

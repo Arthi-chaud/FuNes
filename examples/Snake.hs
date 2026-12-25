@@ -52,7 +52,7 @@ main = do
     _ <- runProgram' cpuState bus (callback frame texture renderer)
     destroyRenderer renderer
 
-callback :: IOUArray Int Word8 -> Texture -> Renderer -> CPU r ()
+callback :: IOUArray Int Word8 -> Texture -> Renderer -> CPU ()
 callback frame texture renderer = do
     pc' <- use pc
     opCode <- unsafeLiftBus $ readByte pc' ()
@@ -70,10 +70,10 @@ callback frame texture renderer = do
         copy renderer texture Nothing Nothing
         present renderer
 
-readScreenState :: IOUArray Int Word8 -> CPU r Bool
+readScreenState :: IOUArray Int Word8 -> CPU Bool
 readScreenState frame = updatePixel False 0x200 0
   where
-    updatePixel :: Bool -> Addr -> Int -> CPU r Bool
+    updatePixel :: Bool -> Addr -> Int -> CPU Bool
     updatePixel acc addr _ | addr >= 0x600 = return acc
     updatePixel acc memAddr frameByte = do
         colorByte <- unsafeLiftBus $ readByte memAddr ()
@@ -105,7 +105,7 @@ toColor = \case
     14 -> Color 0xff 0xff 0 1
     _ -> Color 0 0xff 0xff 1
 
-handleEvents :: CPU r ()
+handleEvents :: CPU ()
 handleEvents = do
     events <- pollEvents
     forM_ events (go . eventPayload)

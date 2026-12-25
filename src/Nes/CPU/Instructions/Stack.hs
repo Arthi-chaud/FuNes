@@ -8,7 +8,7 @@ import Nes.Internal.MonadState
 -- | Pushes a copy of the accumulator on to the stack.
 --
 -- https://www.nesdev.org/obelisk-6502-guide/reference.html#PHA
-pha :: CPU r ()
+pha :: CPU ()
 pha = tickOnce >> use registerA >>= pushByteStack
 
 -- | Pushes a copy of the status flags on to the stack.
@@ -16,13 +16,13 @@ pha = tickOnce >> use registerA >>= pushByteStack
 -- https://www.nesdev.org/obelisk-6502-guide/reference.html#PHP
 --
 -- Source: https://github.com/bugzmanov/nes_ebook/blob/785b9ed8b803d9f4bd51274f4d0c68c14a1b3a8b/code/ch3.3/src/cpu.rs#L486
-php :: CPU r ()
+php :: CPU ()
 php = pushStatusRegister True >> tickOnce
 
 -- | Pulls an 8 bit value from the stack and into the accumulator.
 --
 -- https://www.nesdev.org/obelisk-6502-guide/reference.html#PLA
-pla :: CPU r ()
+pla :: CPU ()
 pla = do
     value <- popStackByte
     tick 2
@@ -32,5 +32,5 @@ pla = do
 -- | Pulls an 8 bit value from the stack and into the accumulator.
 --
 -- https://www.nesdev.org/obelisk-6502-guide/reference.html#PLP
-plp :: CPU r ()
+plp :: CPU ()
 plp = popStatusRegister >> tick 2
