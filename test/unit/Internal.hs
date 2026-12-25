@@ -1,6 +1,7 @@
 module Internal (withProgram, withState, withMemorySetup, withStateAndMemorySetup) where
 
 import Control.Monad
+import qualified Control.Monad.State.Strict as State
 import Data.Word
 import Nes.APU.State.Filter.Thread
 import Nes.Bus.State
@@ -30,11 +31,9 @@ withStateAndMemorySetup program st memSetup post = do
     _ <- post st'' (bus{_cycles = ticks})
     return ()
   where
-    stopAtBrk = MkCPU $ \st' bus cont -> do
+    stopAtBrk = MkCPU $ State.StateT $ \(st', bus) -> do
         b <- readByte (_pc st') (_cpuVram bus)
-        if b == 0x00
-            then pure (st', _cycles bus)
-            else cont st' bus ()
+        pure $ (b /= 0x00, (st', bus))
 
 -- | Runs a program and returns the state of the CPU at the end of the execution
 withProgram :: [Word8] -> (CPUState -> IO r) -> IO ()

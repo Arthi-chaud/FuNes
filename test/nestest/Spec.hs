@@ -3,12 +3,15 @@ module Main (main) where
 import Control.Exception
 import Control.Monad (forM, forM_, when)
 import Control.Monad.IO.Class
+import qualified Control.Monad.State.Strict as State
+import Data.Bifunctor
 import Data.Bits
 import Data.ByteString (ByteString)
 import qualified Data.ByteString as BS
 import Data.ByteString.Char8 (pack)
 import qualified Data.ByteString.Char8 as BSC
 import Data.Char (isAlphaNum)
+import Data.Functor
 import Data.IORef (IORef, modifyIORef, newIORef, readIORef)
 import Data.Int
 import qualified Data.Map as Map
@@ -42,7 +45,7 @@ spec = it "Trace should match logfile" $ do
     traceRef <- newIORef (T [] 0)
     let st = newCPUState{_pc = 0xc000}
     -- TODO why is the tick count set to 7 ? Reset?
-    _ <- try @IOException $ runProgram' st (bus{_cycles = 7}) (trace traceRef)
+    _ <- try @IOException $ runProgram' st (bus{_cycles = 7}) (True <$ trace traceRef)
     actualTrace <- fmap fixStackValue . beforeAPUAccess . toRawTrace <$> readIORef traceRef
     -- BS.writeFile "actual.log" $ BSC.unlines actualTrace
     length actualTrace `shouldBe` length expectedTrace
@@ -58,7 +61,7 @@ type RawTrace = [ByteString]
 toRawTrace :: Trace -> RawTrace
 toRawTrace (T stack _) = pack <$> reverse stack
 
-trace :: IORef Trace -> CPU r ()
+trace :: IORef Trace -> CPU ()
 trace traceRef = do
     pc' <- use pc
     when (pc' == 0x0088) $ fail "End" -- TODO should not be needed
@@ -68,7 +71,7 @@ trace traceRef = do
     push :: String -> Trace -> Trace
     push s (T list len) = T (s : list) (len + 1)
 
-getTrace :: CPU r String
+getTrace :: CPU String
 getTrace = do
     pc' <- getPCTrace
     opcode <- getOpCodeTrace
@@ -76,10 +79,10 @@ getTrace = do
     cycl <- getCycleTrace
     return $ unwords [pc', opcode, st, cycl]
 
-getPCTrace :: CPU r String
+getPCTrace :: CPU String
 getPCTrace = printf "%04X " . unAddr <$> use pc
 
-getOpCodeTrace :: CPU r String
+getOpCodeTrace :: CPU String
 getOpCodeTrace = do
     pc' <- use pc
     opcodeByte <- unsafeLiftBus $ readByte pc' ()
@@ -99,7 +102,7 @@ getOpCodeTrace = do
         return asm
     return $ printf "%-8s %s %-27s" fmtBytesList fmtOpname asm
 
-getOpCodeAsmArg :: Byte -> Addr -> AddressingMode -> CPU r String
+getOpCodeAsmArg :: Byte -> Addr -> AddressingMode -> CPU String
 getOpCodeAsmArg opcode ptr addressing = do
     (memAddr, storedVal) <- getMemAddrAndStoredValue
     addressByte <- unByte <$> unsafeLiftBus (readByte ptr ())
@@ -155,10 +158,10 @@ getOpCodeAsmArg opcode ptr addressing = do
             byte <- unsafeLiftBus $ readByte addr ()
             return (unAddr addr, unByte byte)
 
-getCycleTrace :: CPU r String
+getCycleTrace :: CPU String
 getCycleTrace = printf "CYC:%d" <$> unsafeLiftBus (use cycles)
 
-getCPUStateTrace :: CPU r String
+getCPUStateTrace :: CPU String
 getCPUStateTrace = gets $ \st ->
     printf
         "A:%02X X:%02X Y:%02X P:%02X SP:%02X"
@@ -199,6 +202,6 @@ fixStackValue bs =
             then bs
             else BS.concat [prefix, " P:", BSC.pack $ printf "%02X" fixedP, BS.drop 5 bs']
 
-withoutTick :: CPU r a -> CPU r a
-withoutTick (MkCPU f) = MkCPU $ \st bus cont -> do
-    f st bus{_cycleCallback = curry pure} $ \st' _ -> cont st' bus
+withoutTick :: CPU a -> CPU a
+withoutTick (MkCPU f) = MkCPU $ State.StateT $ \(st, bus) -> do
+    State.runStateT f (st, bus{_cycleCallback = curry pure}) <&> second (second (\bus' -> bus'{_cycles = _cycles bus}))
