@@ -40,12 +40,12 @@ type IsAPUCycle = Bool
 -- | Calls 'tick' n amount of time
 --
 -- the first parameter says whether the first tick is an APU cycle or not
-tick :: IsAPUCycle -> Int -> APU r ()
+tick :: IsAPUCycle -> Int -> APU ()
 tick _ 0 = return ()
 tick b n = tickOnce b >> tick (not b) (n - 1)
 
 {-# INLINE tickOnce #-}
-tickOnce :: IsAPUCycle -> APU r ()
+tickOnce :: IsAPUCycle -> APU ()
 tickOnce isAPUCycle = do
     -- Ticks
     tickDelayedWriteBuffer
@@ -71,7 +71,7 @@ tickOnce isAPUCycle = do
 -- | Tells the frame counter to tick channels
 --
 -- Source: https://www.nesdev.org/wiki/APU_Frame_Counter
-tickFrameCounter :: APU r ()
+tickFrameCounter :: APU ()
 tickFrameCounter = do
     reset <- uses frameCounter shouldResetSequenceStep
     seqMode <- uses frameCounter sequenceMode
@@ -86,7 +86,7 @@ tickFrameCounter = do
                 frameCounter %= incrementSequenceStep
             frameCounter %= \f -> f{cycles = 1 + cycles f}
 
-tickDelayedWriteBuffer :: APU r ()
+tickDelayedWriteBuffer :: APU ()
 tickDelayedWriteBuffer = do
     fc <- use frameCounter
     case delayedWriteSideEffectCycle fc of
@@ -98,7 +98,7 @@ tickDelayedWriteBuffer = do
             frameCounter
                 %= const fc{delayedWriteSideEffectCycle = Just $ n - 1}
 
-resetFrameCounterSequence :: APU r ()
+resetFrameCounterSequence :: APU ()
 resetFrameCounterSequence = do
     frameCounter %= resetSequence
     seqMode <- uses frameCounter sequenceMode
@@ -106,7 +106,7 @@ resetFrameCounterSequence = do
     when (seqMode == FourStep && not inhibitFrameInterrupt) $ do
         setFrameInterruptFlag True
 
-tickFrameCounterFourStep :: APU r ()
+tickFrameCounterFourStep :: APU ()
 tickFrameCounterFourStep = do
     step <- uses frameCounter FC.sequenceStep
     inhibitFrameInterrupt <- uses frameCounter inhibitInterrupt
@@ -117,20 +117,20 @@ tickFrameCounterFourStep = do
     when (step == 3 && not inhibitFrameInterrupt) $
         setFrameInterruptFlag True
 
-tickFrameCounterFiveStep :: APU r ()
+tickFrameCounterFiveStep :: APU ()
 tickFrameCounterFiveStep = do
     step <- uses frameCounter FC.sequenceStep
     when (step < 5 && step /= 3) runQuarterFrameEvent
     when (step == 1 || step == 4) runHalfFrameEvent
 
-runQuarterFrameEvent :: APU r ()
+runQuarterFrameEvent :: APU ()
 runQuarterFrameEvent = do
     pulse1 %= withEnvelope tickEnvelope
     pulse2 %= withEnvelope tickEnvelope
     noise %= withEnvelope tickEnvelope
     triangle %= tickTriangleLinearCounter
 
-runHalfFrameEvent :: APU r ()
+runHalfFrameEvent :: APU ()
 runHalfFrameEvent = do
     pulse1 %= (withLengthCounter tickLengthCounter . tickSweepUnit)
     pulse2 %= (withLengthCounter tickLengthCounter . tickSweepUnit)
@@ -139,7 +139,7 @@ runHalfFrameEvent = do
 
 -- | Set the Frame Counter's Frame flag
 {-# INLINE setFrameInterruptFlag #-}
-setFrameInterruptFlag :: Bool -> APU r ()
+setFrameInterruptFlag :: Bool -> APU ()
 setFrameInterruptFlag b = do
     modify $ \s -> s{irq = Just FrameCounter}
     frameCounter %= \fc -> fc{frameInterruptFlag = b}

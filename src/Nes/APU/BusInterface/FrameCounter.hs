@@ -11,7 +11,7 @@ import Nes.Memory
 
 -- | Callback when a byte is written to 0x4017 through the Bus
 {-# INLINE write4017 #-}
-write4017 :: Byte -> APU r ()
+write4017 :: Byte -> APU ()
 write4017 byte = do
     c <- use Nes.APU.State.cycle
     let seqMode = sequenceModeFromBool $ byte `testBit` 7

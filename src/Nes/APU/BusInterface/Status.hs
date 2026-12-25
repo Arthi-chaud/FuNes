@@ -16,7 +16,7 @@ import Nes.Interrupt
 import Nes.Memory
 
 {-# INLINE write4015 #-}
-write4015 :: Byte -> APU r ()
+write4015 :: Byte -> APU ()
 write4015 byte = do
     let enablePulse1Lc = byte `testBit` 0
         enablePulse2Lc = byte `testBit` 1
@@ -34,13 +34,13 @@ write4015 byte = do
             else t{sampleBytesRemaining = 0}
 
 {-# INLINE toggleLengthCounter #-}
-toggleLengthCounter :: (HasLengthCounter a) => Bool -> Lens' APUState a -> APU r ()
+toggleLengthCounter :: (HasLengthCounter a) => Bool -> Lens' APUState a -> APU ()
 toggleLengthCounter enable l =
     l
         %= withLengthCounter (if enable then enableLengthCounter else disableLengthCounter . clearAndHaltLengthCounter)
 
 {-# INLINE read4015 #-}
-read4015 :: APU r Byte
+read4015 :: APU Byte
 read4015 = do
     noiseBit <- uses noise lengthCounterBit
     triangleBit <- uses triangle lengthCounterBit

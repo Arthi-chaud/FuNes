@@ -9,14 +9,12 @@ import Data.Ix
 import Foreign
 import Nes.APU.BusInterface
 import Nes.APU.Monad
-import Nes.APU.State
 import qualified Nes.APU.Tick as APU
 import Nes.Bus.Constants
 import Nes.Bus.State
 import Nes.Controller
 import Nes.FlagRegister (clearFlag)
 import Nes.Internal.MonadState
-import Nes.Interrupt (InterruptStatus)
 import Nes.Memory
 import Nes.PPU.Constants (oamDataSize)
 import Nes.PPU.Monad hiding (tick)
@@ -64,7 +62,7 @@ liftPPU f = MkBus $ \bus cont -> do
     cont (bus{_ppuState = ppuSt}) res
 
 {-# INLINE liftAPU #-}
-liftAPU :: APU (a, APUState, InterruptStatus) a -> Bus r a
+liftAPU :: APU a -> Bus r a
 liftAPU f = MkBus $ \bus cont -> do
     (!res, !apuSt', !cpuInterr') <- runAPU (_apuState bus) (_cpuInterrupt bus) f
     cont (bus{_apuState = apuSt', _cpuInterrupt = cpuInterr'}) res
