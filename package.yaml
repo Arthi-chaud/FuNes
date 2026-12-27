@@ -18,6 +18,7 @@ dependencies:
   - vector
   - lens
   - mtl
+  - megaparsec
 
 default-extensions:
   - Strict

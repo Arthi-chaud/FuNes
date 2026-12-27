@@ -93,6 +93,7 @@ unsafeEmptyRom = Rom BS.empty BS.empty 0 Horizontal
 
 -- Constants
 
+-- TODO: Delete me
 nesHeader :: [Word8]
 nesHeader = [0x4e, 0x45, 0x53, 0x1a]
 

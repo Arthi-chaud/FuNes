@@ -89,6 +89,11 @@ library
       Nes.Render.Palette
       Nes.Render.Sprite
       Nes.Rom
+      Nes.Rom.Header
+      Nes.Rom.Header.Common
+      Nes.Rom.Header.INes
+      Nes.Rom.Header.Nes2
+      Nes.Rom.Header.Parser
   other-modules:
       Paths_funes
   autogen-modules:
@@ -123,6 +128,7 @@ library
     , bytestring
     , containers
     , lens
+    , megaparsec
     , mtl
     , vector
   default-language: Haskell2010
@@ -164,6 +170,7 @@ executable fake-snake
     , containers
     , funes
     , lens
+    , megaparsec
     , mtl
     , random
     , sdl2
@@ -208,6 +215,7 @@ executable funes-exe
     , containers
     , funes
     , lens
+    , megaparsec
     , mtl
     , sdl2
     , vector
@@ -252,6 +260,7 @@ test-suite nestest
     , funes
     , hspec
     , lens
+    , megaparsec
     , mtl
     , vector
   default-language: Haskell2010
@@ -310,6 +319,7 @@ test-suite unit
     , funes
     , hspec
     , lens
+    , megaparsec
     , mtl
     , vector
   default-language: Haskell2010
