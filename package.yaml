@@ -41,6 +41,7 @@ default-extensions:
   - DerivingStrategies
   - OverloadedRecordDot
   - FlexibleContexts
+  - NamedFieldPuns
 
 ghc-options:
   - -Wall

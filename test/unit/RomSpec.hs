@@ -1,7 +1,6 @@
 module RomSpec (spec) where
 
 import qualified Data.ByteString as BS
-import Nes.Memory
 import Nes.Rom
 import Test.Hspec
 
@@ -11,7 +10,7 @@ spec = it "Parse iNES file" $ do
         res <- fromFile "test/assets/rom.nes"
         either fail return res
 
-    mapper rom `shouldBe` Byte 0
+    mapper rom `shouldBe` 0
     mirroring rom `shouldBe` Horizontal
     BS.length (prgRom rom) `shouldBe` 16384
     BS.index (prgRom rom) 0 `shouldBe` 76

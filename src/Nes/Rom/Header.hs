@@ -1,6 +1,3 @@
-{-# LANGUAGE NamedFieldPuns #-}
-
--- | See https://www.nesdev.org/wiki/NES_2.0#Header
 module Nes.Rom.Header (
     RomHeader (..),
     Flag6 (..),
@@ -9,10 +6,12 @@ module Nes.Rom.Header (
     Nes2Flags (..),
     parseRomHeader,
     --
-    NametableArrangement (..),
+    NametableLayout (..),
     RomType (..),
     TimingMode (..),
     mapper,
+    headerSize,
+    trainerSize,
     prgRomSize,
     chrRomSize,
     Nes.Rom.Header.prgRamSize,
@@ -69,7 +68,7 @@ chrRomSize header = case header.trailingFlags of
             nes2.flag9.chrRomPageCountHighBits
 
 data Flag6 = Flag6
-    { nametableArrangement :: NametableArrangement
+    { nametableLayout :: NametableLayout
     , hasPersistentMemory :: Bool
     , hasTrainerArea :: Bool
     , hasAlternativeNametableLayout :: Bool
@@ -135,7 +134,7 @@ guardMagicNumber =
 parseFlag6 :: Parser Flag6
 parseFlag6 =
     Parsec.anySingle <&> \byte ->
-        let nametableArrangement =
+        let nametableLayout =
                 if byte `testBit` 0
                     then Horizontal
                     else Vertical
