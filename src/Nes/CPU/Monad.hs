@@ -69,9 +69,9 @@ instance MonadState BusState CPU where
 
 instance MonadState InterruptStatus CPU where
     {-# INLINE set #-}
-    set is = modify (\bus -> bus{_cpuInterrupt = is})
+    set is = modify (\bus -> bus{cpuInterrupt = is})
     {-# INLINE get #-}
-    get = gets _cpuInterrupt
+    get = gets cpuInterrupt
 
 liftBus :: Bus a -> CPU a
 liftBus f = MkCPU $ StateT $ \(cpu, bus) -> do

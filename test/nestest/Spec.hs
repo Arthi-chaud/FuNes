@@ -45,7 +45,7 @@ spec = it "Trace should match logfile" $ do
     traceRef <- newIORef (T [] 0)
     let st = newCPUState{_pc = 0xc000}
     -- TODO why is the tick count set to 7 ? Reset?
-    _ <- try @IOException $ runProgram' st (bus{_cycles = 7}) (True <$ trace traceRef)
+    _ <- try @IOException $ runProgram' st (bus{cycles = 7}) (True <$ trace traceRef)
     actualTrace <- fmap fixStackValue . beforeAPUAccess . toRawTrace <$> readIORef traceRef
     -- BS.writeFile "actual.log" $ BSC.unlines actualTrace
     length actualTrace `shouldBe` length expectedTrace
@@ -159,7 +159,7 @@ getOpCodeAsmArg opcode ptr addressing = do
             return (unAddr addr, unByte byte)
 
 getCycleTrace :: CPU String
-getCycleTrace = printf "CYC:%d" <$> unsafeLiftBus (use cycles)
+getCycleTrace = printf "CYC:%d" <$> unsafeLiftBus (gets cycles)
 
 getCPUStateTrace :: CPU String
 getCPUStateTrace = gets $ \st ->
@@ -204,4 +204,4 @@ fixStackValue bs =
 
 withoutTick :: CPU a -> CPU a
 withoutTick (MkCPU f) = MkCPU $ State.StateT $ \(st, bus) -> do
-    State.runStateT f (st, bus{_cycleCallback = curry pure}) <&> second (second (\bus' -> bus'{_cycles = _cycles bus}))
+    State.runStateT f (st, bus{cycleCallback = curry pure}) <&> second (second (\bus' -> bus'{cycles = bus.cycles}))
