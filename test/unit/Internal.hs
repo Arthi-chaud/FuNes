@@ -28,12 +28,12 @@ withStateAndMemorySetup program st memSetup post = do
     _ <- memSetup bus
     -- Not we do not read 0xfffc because it's out of the bus read
     (st'', ticks) <- runProgram' st bus stopAtBrk
-    _ <- post st'' (bus{_cycles = ticks})
+    _ <- post st'' (bus{cycles = ticks})
     return ()
   where
     stopAtBrk = MkCPU $ State.StateT $ \(st', bus) -> do
-        b <- readByte (_pc st') (_cpuVram bus)
-        pure $ (b /= 0x00, (st', bus))
+        b <- readByte (_pc st') bus.cpuVram
+        pure (b /= 0x00, (st', bus))
 
 -- | Runs a program and returns the state of the CPU at the end of the execution
 withProgram :: [Word8] -> (CPUState -> IO r) -> IO ()
@@ -49,4 +49,4 @@ withMemorySetup program = withStateAndMemorySetup program newCPUState
 loadProgramToMemory :: [Word8] -> BusState -> IO ()
 loadProgramToMemory program bus = do
     forM_ (zip program [0 ..]) $
-        \(byte, idx) -> writeByte (Byte byte) (Addr idx) (_cpuVram bus)
+        \(byte, idx) -> writeByte (Byte byte) (Addr idx) bus.cpuVram

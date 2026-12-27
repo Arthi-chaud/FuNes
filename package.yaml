@@ -38,6 +38,8 @@ default-extensions:
   - DeriveFunctor
   - GeneralizedNewtypeDeriving
   - DerivingStrategies
+  - OverloadedRecordDot
+  - FlexibleContexts
 
 ghc-options:
   - -Wall

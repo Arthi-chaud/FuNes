@@ -40,48 +40,48 @@ runBus bus (MkBus f) = State.runStateT f bus
 {-# INLINE liftPPU #-}
 liftPPU :: PPU a -> Bus a
 liftPPU f = MkBus $ StateT $ \bus -> do
-    (res, ppuSt) <- runPPU (_ppuState bus) (_ppuPointers bus) (_cartridge bus) f
-    pure (res, (bus{_ppuState = ppuSt}))
+    (res, ppuSt) <- runPPU bus.ppuState bus.ppuPointers bus.cartridge f
+    pure (res, (bus{ppuState = ppuSt}))
 
 {-# INLINE liftAPU #-}
 liftAPU :: APU a -> Bus a
 liftAPU f = MkBus $ StateT $ \bus -> do
-    (!res, !apuSt', !cpuInterr') <- runAPU (_apuState bus) (_cpuInterrupt bus) f
-    pure (res, (bus{_apuState = apuSt', _cpuInterrupt = cpuInterr'}))
+    (!res, !apuSt', !cpuInterr') <- runAPU bus.apuState bus.cpuInterrupt f
+    pure (res, (bus{apuState = apuSt', cpuInterrupt = cpuInterr'}))
 
 {-# INLINE liftController #-}
 liftController :: Controller (a, ControllerState) a -> Bus a
 liftController f = MkBus $ StateT $ \bus ->
     let
-        (res, controller') = runController f (_controller bus)
+        (res, controller') = runController f bus.controller
      in
-        pure (res, (bus{_controller = controller'}))
+        pure (res, (bus{controller = controller'}))
 
 tick :: Int -> Bus ()
 tick n = MkBus $ StateT $ \bus -> do
-    let unsleptCycles_ = n + _unsleptCycles bus
+    let unsleptCycles_ = n + bus.unsleptCycles
     (newLastSleepTime, newUnsleptCycles) <-
-        _cycleCallback bus (_lastSleepTime bus) unsleptCycles_
-    (isNewFrame, ppuSt) <- runPPU (_ppuState bus) (_ppuPointers bus) (_cartridge bus) $ do
+        bus.cycleCallback bus.lastSleepTime unsleptCycles_
+    (isNewFrame, ppuSt) <- runPPU bus.ppuState bus.ppuPointers bus.cartridge $ do
         before <- use nmiInterrupt
         _ <- PPUM.tick (n * 3)
         after <- use nmiInterrupt
         return (not before && after)
-    ((), !apuSt, !interr) <- runAPU (_apuState bus) (_cpuInterrupt bus) $ APU.tick (odd (Nes.Bus.State._cycles bus)) n
+    ((), !apuSt, !interr) <- runAPU bus.apuState bus.cpuInterrupt $ APU.tick (odd bus.cycles) n
     let bus' =
             bus
-                { _unsleptCycles = newUnsleptCycles
-                , _ppuState = ppuSt
-                , _apuState = apuSt
-                , _cycles = fromIntegral n + Nes.Bus.State._cycles bus
-                , _lastSleepTime = newLastSleepTime
-                , _cpuInterrupt = interr
+                { unsleptCycles = newUnsleptCycles
+                , ppuState = ppuSt
+                , apuState = apuSt
+                , cycles = fromIntegral n + bus.cycles
+                , lastSleepTime = newLastSleepTime
+                , cpuInterrupt = interr
                 }
     if isNewFrame
         then do
-            _onNewFrame bus' bus'
-            controller' <- liftIO (_pollControls bus' $ _controller bus')
-            pure ((), bus'{_controller = controller'})
+            bus'.onNewFrame bus'
+            controller' <- liftIO (bus'.pollControls bus'.controller)
+            pure ((), bus'{controller = controller'})
         else
             pure ((), bus')
 
@@ -97,10 +97,10 @@ instance MemoryInterface () Bus where
         go
             | inRange ramRange idx = do
                 let mirroredDownAddr = idx .&. 0b11111111111 -- 11 bits
-                fmap DataBus . liftIO . readByte mirroredDownAddr =<< use cpuVram
+                fmap DataBus . liftIO . readByte mirroredDownAddr =<< gets cpuVram
             | inRange ppuRegisters idx = do
                 let mirroredIdx = Addr . fromIntegral $ addrToInt (idx - fst ppuRegisters) `mod` 8
-                    onInvalidRead = DataBus <$> uses ppuState _ioBus
+                    onInvalidRead = DataBus <$> gets (_ioBus . ppuState)
                 case mirroredIdx of
                     0 ->
                         if idx == 0x2000
@@ -132,7 +132,7 @@ instance MemoryInterface () Bus where
                         return res
                     _ -> error "Cannot happen"
             | inRange prgRomRange idx = do
-                rom <- use cartridge
+                rom <- gets cartridge
                 DataBus <$> readPrgRomAddr (idx - fst prgRomRange) rom readByte
             | idx == 0x4014 = return $ DataBus 0
             | idx == 0x4016 = do
@@ -166,7 +166,7 @@ instance MemoryInterface () Bus where
                 let
                     addr = idx .&. 0b11111111111
                  in
-                    liftIO . writeByte byte addr =<< use cpuVram
+                    liftIO . writeByte byte addr =<< gets cpuVram
             | inRange ppuRegisters idx = do
                 let mirroredIdx = Addr . fromIntegral $ addrToInt (idx - fst ppuRegisters) `mod` 8
                 liftPPU $ ioBus .= byte
@@ -193,7 +193,7 @@ instance MemoryInterface () Bus where
                 bytes <- forM [0 .. oamDataSize - 1] $ \i -> do
                     readByte (high + Addr (fromIntegral i)) ()
                 liftPPU $ writeListToOam bytes
-                cycles_ <- use Nes.Bus.State.cycles
+                cycles_ <- gets Nes.Bus.State.cycles
                 -- TODO 1) ticks should be done 256 * 2 (as it's a writting operarion) times
                 -- TODO 2) Not sure about about the tick count
                 tick (513 + fromEnum (odd cycles_))

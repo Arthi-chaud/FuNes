@@ -35,7 +35,7 @@ signalVectorAddr = \case
 handleInterrupt :: CPU ()
 handleInterrupt = do
     maskInterrupt <- uses status $ getFlag InterruptDisable
-    pendingSignal <- signalFromInterrupt <$> use cpuInterrupt
+    pendingSignal <- signalFromInterrupt <$> gets cpuInterrupt
     case pendingSignal of
         Nothing -> pure ()
         Just signal
@@ -47,7 +47,7 @@ handleInterrupt = do
                 (pc .=) =<< readAddr (signalVectorAddr signal) ()
     -- TODO Ugly, shouldn't be here
     when (pendingSignal == Just (IRQ DMC)) $ liftBus $ do
-        sampleByteAddr <- sampleBufferAddr . _dmc <$> use apuState
+        sampleByteAddr <- sampleBufferAddr . _dmc <$> gets apuState
         sample <- Nes.Memory.readByte sampleByteAddr ()
         liftAPU $ modifyDMCAndInterrupt $ loadSampleBuffer sample
     -- Cleanup state

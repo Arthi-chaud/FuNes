@@ -33,7 +33,7 @@ runProgram prog callback = do
             (reset >> interpretWithCallback callback)
             newCPUState
             prog
-    return (cpu, _cycles bus)
+    return (cpu, bus.cycles)
 
 -- | Same as 'runProgram', but uses a given state
 runProgram' :: CPUState -> BusState -> CPU Bool -> IO (CPUState, Integer)
@@ -43,7 +43,7 @@ runProgram' state prog callback = do
             (interpretWithCallback callback)
             state
             prog
-    return (cpu, _cycles bus)
+    return (cpu, bus.cycles)
 
 -- | Interpretation loop of the program
 interpretWithCallback :: CPU Bool -> CPU ()
@@ -58,11 +58,11 @@ interpretWithCallback callback = do
     when hasNmiInterrupt $ modify $ \s -> s{nmi = True}
     continue <- callback
     when continue $ do
-        oldCycleCount <- use cycles
+        oldCycleCount <- gets cycles
         opCode <- readAtPC
         incrementPC
         forceMultiByte <- go opCode
-        newCycleCount <- use cycles
+        newCycleCount <- gets cycles
         -- Each opcode should take at least 2 ticks
         -- We cannot just check that addressing is none,
         -- because some opcode w/o addressing take more that 1 cycle
