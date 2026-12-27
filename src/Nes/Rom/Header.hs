@@ -54,8 +54,8 @@ prgRomSize header = case header.trailingFlags of
     Left _ -> fromIntegral header.prgRomPageCount * fromIntegral prgRomPageSize
     Right nes2 ->
         Nes2.computeRomSize
-            chrRomPageSize
-            header.chrRomPageCount
+            prgRomPageSize
+            header.prgRomPageCount
             nes2.flag9.prgRomPageCountHighBits
 
 chrRomSize :: RomHeader -> Word32
