@@ -7,9 +7,9 @@ module Nes.Rom.Header (
     Flag7 (..),
     INesFlags (..),
     Nes2Flags (..),
+    parseRomHeader,
     --
     NametableArrangement (..),
-    ConsoleType (..),
     RomType (..),
     TimingMode (..),
     mapper,
@@ -21,9 +21,12 @@ module Nes.Rom.Header (
     chrNvramSize,
 ) where
 
+import Control.Applicative
+import Control.Monad
 import Data.Bifunctor
 import Data.Bits
 import Data.ByteString (ByteString)
+import Data.Functor
 import Data.Word
 import Nes.Rom.Header.Common
 import Nes.Rom.Header.INes as INes
@@ -32,8 +35,8 @@ import Nes.Rom.Header.Parser
 import qualified Text.Megaparsec as Parsec
 
 data RomHeader = RomHeader
-    { prgRomPageCount :: Word32
-    , chrRomPageCount :: Word32
+    { prgRomPageCount :: Word8
+    , chrRomPageCount :: Word8
     , flag6 :: Flag6
     , flag7 :: Flag7
     , trailingFlags :: Either INesFlags Nes2Flags
@@ -49,7 +52,7 @@ mapper header =
 
 prgRomSize :: RomHeader -> Word32
 prgRomSize header = case header.trailingFlags of
-    Left _ -> header.prgRomPageCount * fromIntegral prgRomPageSize
+    Left _ -> fromIntegral header.prgRomPageCount * fromIntegral prgRomPageSize
     Right nes2 ->
         Nes2.computeRomSize
             chrRomPageSize
@@ -58,7 +61,7 @@ prgRomSize header = case header.trailingFlags of
 
 chrRomSize :: RomHeader -> Word32
 chrRomSize header = case header.trailingFlags of
-    Left _ -> header.chrRomPageCount * fromIntegral chrRomPageSize
+    Left _ -> fromIntegral header.chrRomPageCount * fromIntegral chrRomPageSize
     Right nes2 ->
         Nes2.computeRomSize
             chrRomPageSize
@@ -75,8 +78,8 @@ data Flag6 = Flag6
     }
 
 data Flag7 = Flag7
-    { consoleType :: ConsoleType
-    , romType :: RomType
+    -- NOTE: We ignore the console type because it's not used
+    { romType :: RomType
     , mapperNoBits4to7 :: Word8
     }
 
@@ -105,10 +108,50 @@ chrNvramSize header = case header.trailingFlags of
     Right nes2 -> Nes2.computeRamSize nes2.flag11.chrNvramShiftCount
 
 parseRomHeader :: ByteString -> Either HeaderParsingError RomHeader
-parseRomHeader bs = first Parsec.errorBundlePretty $ Parsec.parse go "NES Rom" bs
-  where
-    go :: Parser RomHeader
-    go = fail "TODO"
+parseRomHeader bs =
+    first Parsec.errorBundlePretty $
+        Parsec.parse parseRomHeader_ "NES Rom" bs
 
-nesHeader :: [Word8]
-nesHeader = [0x4e, 0x45, 0x53, 0x1a]
+parseRomHeader_ :: Parser RomHeader
+parseRomHeader_ = do
+    guardMagicNumber
+    prgRomPageCount <- Parsec.anySingle
+    chrRomPageCount <- Parsec.anySingle
+    flag6 <- parseFlag6
+    flag7 <- parseFlag7
+    trailingFlags <- case flag7.romType of
+        INes -> Left <$> parseINesFlags
+        Nes2 -> Right <$> parseNes2Flags
+    pure $ RomHeader{..}
+
+nesMagicNumber :: [Word8]
+nesMagicNumber = [0x4e, 0x45, 0x53, 0x1a]
+
+guardMagicNumber :: Parser ()
+guardMagicNumber =
+    forM_ nesMagicNumber Parsec.single
+        <|> fail "Hmm... The magic number of this file does not match. Is this an NES Rom?"
+
+parseFlag6 :: Parser Flag6
+parseFlag6 =
+    Parsec.anySingle <&> \byte ->
+        let nametableArrangement =
+                if byte `testBit` 0
+                    then Horizontal
+                    else Vertical
+            hasPersistentMemory = byte `testBit` 1
+            hasTrainerArea = byte `testBit` 2
+            hasAlternativeNametableLayout = byte `testBit` 3
+            mapperNoBits0To3 = byte `shiftR` 4
+         in Flag6{..}
+
+parseFlag7 :: Parser Flag7
+parseFlag7 =
+    Parsec.anySingle <&> \byte ->
+        let
+            romType = case byte `shiftR` 2 .&. 0b11 of
+                2 -> Nes2
+                _ -> INes
+            mapperNoBits4to7 = byte `shiftR` 4
+         in
+            Flag7{..}

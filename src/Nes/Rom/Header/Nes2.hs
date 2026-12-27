@@ -1,21 +1,21 @@
 module Nes.Rom.Header.Nes2 (
     Nes2Flags (..),
     TimingMode (..),
-    ConsoleType (..),
     Flag8 (..),
     Flag9 (..),
     Flag10 (..),
     Flag11 (..),
     Flag12 (..),
-    Flag13 (..),
-    Flag14 (..),
-    Flag15 (..),
     computeRomSize,
     computeRamSize,
+    parseNes2Flags,
 ) where
 
 import Data.Bits
+import Data.Functor
 import Data.Word
+import Nes.Rom.Header.Parser (Parser)
+import qualified Text.Megaparsec as Parsec
 
 data Nes2Flags = Nes2Flags
     { flag8 :: Flag8
@@ -23,23 +23,13 @@ data Nes2Flags = Nes2Flags
     , flag10 :: Flag10
     , flag11 :: Flag11
     , flag12 :: Flag12
-    , flag13 :: Flag13
-    , flag14 :: Flag14
-    , flag15 :: Flag15
     }
 
 data TimingMode = Ntsc | Pal | MultipleRegion | Dendy
 
-data ConsoleType
-    = Nes
-    | VsSystem
-    | Playchoice
-    | -- | See https://www.nesdev.org/wiki/NES_2.0#Extended_Console_Type
-      Other
-
 data Flag8 = Flag8
     { mapperNoBits8To11 :: Word8
-    , submapperNo :: Word8 -- TODO
+    , submapperNo :: Word8
     }
 
 data Flag9 = Flag9
@@ -62,26 +52,12 @@ newtype Flag12 = Flag12
     { timingMode :: TimingMode
     }
 
-data Flag13
-    = -- | https://www.nesdev.org/wiki/NES_2.0#Extended_Console_Type
-      VsSystemType -- TODO:
-    | -- | See https://www.nesdev.org/wiki/NES_2.0#Vs._System_Type
-      ConsoleType -- TODO:
-
-data Flag14
-    = -- | See https://www.nesdev.org/wiki/NES_2.0#Miscellaneous_ROM_Area
-      Flag14
-
-data Flag15
-    = -- | See https://www.nesdev.org/wiki/NES_2.0#Header
-      Flag15
-
 -- | Computes the PRG/CHR Rom size
 computeRomSize ::
     -- | Page Size
     Word16 ->
     -- | the lowest bits (from bytes 4-5)
-    Word32 ->
+    Word8 ->
     -- | the higher bits (from bytes 9)
     Word8 ->
     -- | The actual size of the ROM
@@ -90,7 +66,7 @@ computeRomSize factor lowerBits higherBits =
     let msb = higherBits
      in if msb /= 0xf
             then
-                (fromIntegral msb `shiftL` 8 .|. lowerBits)
+                (fromIntegral msb `shiftL` 8 .|. fromIntegral lowerBits)
                     * fromIntegral factor
             else
                 let
@@ -103,3 +79,50 @@ computeRomSize factor lowerBits higherBits =
 computeRamSize :: Word8 -> Maybe Word16
 computeRamSize 0 = Nothing
 computeRamSize shiftCount = Just $ 64 `shiftL` fromIntegral shiftCount
+
+parseNes2Flags :: Parser Nes2Flags
+parseNes2Flags =
+    Nes2Flags
+        <$> parseFlag8
+        <*> parseFlag9
+        <*> parseFlag10
+        <*> parseFlag11
+        <*> parseFlag12
+
+parseFlag8 :: Parser Flag8
+parseFlag8 =
+    Parsec.anySingle <&> \byte ->
+        let mapperNoBits8To11 = byte .&. 0b1111
+            submapperNo = byte `shiftR` 4
+         in Flag8{..}
+
+parseFlag9 :: Parser Flag9
+parseFlag9 =
+    Parsec.anySingle <&> \byte ->
+        let prgRomPageCountHighBits = byte .&. 0b1111
+            chrRomPageCountHighBits = byte `shiftR` 4
+         in Flag9{..}
+
+parseFlag10 :: Parser Flag10
+parseFlag10 =
+    Parsec.anySingle <&> \byte ->
+        let prgRamShiftCount = byte .&. 0b1111
+            prgNvramShiftCount = byte `shiftR` 4
+         in Flag10{..}
+
+parseFlag11 :: Parser Flag11
+parseFlag11 =
+    Parsec.anySingle <&> \byte ->
+        let chrRamShiftCount = byte .&. 0b1111
+            chrNvramShiftCount = byte `shiftR` 4
+         in Flag11{..}
+
+parseFlag12 :: Parser Flag12
+parseFlag12 =
+    Parsec.anySingle <&> \byte ->
+        Flag12 $ case byte .&. 0b11 of
+            0 -> Ntsc
+            1 -> Pal
+            2 -> MultipleRegion
+            3 -> Dendy
+            _ -> error "Impossible"

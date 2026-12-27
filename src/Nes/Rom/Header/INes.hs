@@ -20,4 +20,6 @@ parseINesFlags = do
     prgRamSize <- Parsec.anySingle -- Byte 8
     isNtsc <- flip testBit 0 <$> Parsec.anySingle
     let tvSystem = if isNtsc then Ntsc else Pal
+    -- NOTE: we ignore the remaining flags
+    -- because they are either unofficial or not used
     return $ INesFlags{..}
