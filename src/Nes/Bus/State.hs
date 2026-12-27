@@ -20,7 +20,7 @@ import Nes.Memory.Unsafe ()
 import Nes.PPU.Constants
 import Nes.PPU.Pointers (PPUPointers, newPPUPointers)
 import Nes.PPU.State (PPUState, newPPUState)
-import Nes.Rom (Rom (..))
+import Nes.Rom (Rom (..), mirroring)
 
 -- | Interface for the CPU that allows it to read/write to RAM
 data BusState = BusState

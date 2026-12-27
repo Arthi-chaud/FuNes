@@ -89,6 +89,11 @@ library
       Nes.Render.Palette
       Nes.Render.Sprite
       Nes.Rom
+      Nes.Rom.Header
+      Nes.Rom.Header.Common
+      Nes.Rom.Header.INes
+      Nes.Rom.Header.Nes2
+      Nes.Rom.Header.Parser
   other-modules:
       Paths_funes
   autogen-modules:
@@ -116,6 +121,7 @@ library
       DerivingStrategies
       OverloadedRecordDot
       FlexibleContexts
+      NamedFieldPuns
   ghc-options: -Wall -Wcompat -Widentities -Wincomplete-record-updates -Wincomplete-uni-patterns -Wmissing-export-lists -Wmissing-home-modules -Wpartial-fields -Wredundant-constraints -O2
   build-depends:
       array
@@ -123,6 +129,7 @@ library
     , bytestring
     , containers
     , lens
+    , megaparsec
     , mtl
     , vector
   default-language: Haskell2010
@@ -156,6 +163,7 @@ executable fake-snake
       DerivingStrategies
       OverloadedRecordDot
       FlexibleContexts
+      NamedFieldPuns
   ghc-options: -Wall -Wcompat -Widentities -Wincomplete-record-updates -Wincomplete-uni-patterns -Wmissing-export-lists -Wmissing-home-modules -Wpartial-fields -Wredundant-constraints -O2 -threaded -rtsopts -with-rtsopts=-N
   build-depends:
       array
@@ -164,6 +172,7 @@ executable fake-snake
     , containers
     , funes
     , lens
+    , megaparsec
     , mtl
     , random
     , sdl2
@@ -200,6 +209,7 @@ executable funes-exe
       DerivingStrategies
       OverloadedRecordDot
       FlexibleContexts
+      NamedFieldPuns
   ghc-options: -Wall -Wcompat -Widentities -Wincomplete-record-updates -Wincomplete-uni-patterns -Wmissing-export-lists -Wmissing-home-modules -Wpartial-fields -Wredundant-constraints -O2 -threaded -rtsopts -with-rtsopts=-N
   build-depends:
       array
@@ -208,6 +218,7 @@ executable funes-exe
     , containers
     , funes
     , lens
+    , megaparsec
     , mtl
     , sdl2
     , vector
@@ -243,6 +254,7 @@ test-suite nestest
       DerivingStrategies
       OverloadedRecordDot
       FlexibleContexts
+      NamedFieldPuns
   ghc-options: -Wall -Wcompat -Widentities -Wincomplete-record-updates -Wincomplete-uni-patterns -Wmissing-export-lists -Wmissing-home-modules -Wpartial-fields -Wredundant-constraints -O2 -threaded -rtsopts -with-rtsopts=-N
   build-depends:
       array
@@ -252,6 +264,7 @@ test-suite nestest
     , funes
     , hspec
     , lens
+    , megaparsec
     , mtl
     , vector
   default-language: Haskell2010
@@ -301,6 +314,7 @@ test-suite unit
       DerivingStrategies
       OverloadedRecordDot
       FlexibleContexts
+      NamedFieldPuns
   ghc-options: -Wall -Wcompat -Widentities -Wincomplete-record-updates -Wincomplete-uni-patterns -Wmissing-export-lists -Wmissing-home-modules -Wpartial-fields -Wredundant-constraints -O2 -threaded -rtsopts -with-rtsopts=-N
   build-depends:
       array
@@ -310,6 +324,7 @@ test-suite unit
     , funes
     , hspec
     , lens
+    , megaparsec
     , mtl
     , vector
   default-language: Haskell2010
