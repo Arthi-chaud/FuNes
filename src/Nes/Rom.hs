@@ -1,6 +1,7 @@
 module Nes.Rom (
     -- * Data type
     Rom,
+    header,
     prgRom,
     chrRom,
     mapper,
@@ -42,7 +43,7 @@ mirroring Rom{header}
             Header.Vertical -> Horizontal
 
 mapper :: Rom -> Word16
-mapper rom = Header.mapper rom.header
+mapper rom = Header.mapperNo rom.header
 
 type RomParsingError = String
 
@@ -75,5 +76,5 @@ unsafeEmptyRom = Rom header BS.empty BS.empty
             , chrRomPageCount = 0
             , flag6 = Header.Flag6 Header.Horizontal False False False 0
             , flag7 = Header.Flag7 Header.INes 0
-            , trailingFlags = Left $ Header.INesFlags 0 INes.Ntsc
+            , trailingFlags = Left $ INes.INesFlags 0 INes.Ntsc
             }

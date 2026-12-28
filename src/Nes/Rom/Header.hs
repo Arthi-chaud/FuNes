@@ -2,14 +2,13 @@ module Nes.Rom.Header (
     RomHeader (..),
     Flag6 (..),
     Flag7 (..),
-    INesFlags (..),
-    Nes2Flags (..),
     parseRomHeader,
     --
     NametableLayout (..),
     RomType (..),
     TimingMode (..),
-    mapper,
+    mapperNo,
+    Nes.Rom.Header.submapperNo,
     headerSize,
     trainerSize,
     prgRomSize,
@@ -41,13 +40,18 @@ data RomHeader = RomHeader
     , trailingFlags :: Either INesFlags Nes2Flags
     }
 
-mapper :: RomHeader -> Word16
-mapper header =
+mapperNo :: RomHeader -> Word16
+mapperNo header =
     fromIntegral header.flag6.mapperNoBits0To3
         .|. fromIntegral header.flag7.mapperNoBits4to7 `shiftL` 4
         .|. case header.trailingFlags of
             Left _ -> 0
             Right Nes2Flags{flag8} -> fromIntegral flag8.mapperNoBits8To11 `shiftL` 8
+
+submapperNo :: RomHeader -> Maybe Word8
+submapperNo rom = case rom.trailingFlags of
+    Left _ -> Nothing
+    Right nes2 -> Just nes2.flag8.submapperNo
 
 prgRomSize :: RomHeader -> Word32
 prgRomSize header = case header.trailingFlags of
