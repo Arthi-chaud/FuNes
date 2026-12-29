@@ -16,6 +16,7 @@ import Nes.APU.State.Filter.Thread (FilterThread)
 import Nes.Cartridge
 import Nes.Controller
 import Nes.Interrupt
+import Nes.Mapper
 import Nes.Memory
 import Nes.Memory.Internal
 import Nes.Memory.Unsafe ()
@@ -31,6 +32,7 @@ data BusState = BusState
     -- ^ Pointer to writeable memory
     , cartridge :: !Rom
     , cartridgePointers :: CartridgePointers
+    , mapper :: Mapper
     -- ^ Read-only memory, see 'Rom'
     , controller :: !ControllerState
     -- ^ Aka Joypad
@@ -55,6 +57,7 @@ data BusState = BusState
 
 newBusState ::
     Rom ->
+    Mapper ->
     -- | Callback on new frame
     (BusState -> IO ()) ->
     -- | Callback to poll controller inputs
@@ -65,7 +68,7 @@ newBusState ::
     (Double -> Int -> IO (Double, Int)) ->
     FilterThread ->
     IO BusState
-newBusState cartridge onNewFrame pollControls pushSample cycleCallback filterThread = do
+newBusState cartridge mapper onNewFrame pollControls pushSample cycleCallback filterThread = do
     cpuVram <- callocForeignPtr vramSize
     ppuPointers <- newPPUPointers
     cartridgePointers <-

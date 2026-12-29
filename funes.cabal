@@ -77,6 +77,7 @@ library
       Nes.Internal.MonadState
       Nes.Interrupt
       Nes.Mapper
+      Nes.Mapper.MMC1
       Nes.Memory
       Nes.Memory.Internal
       Nes.Memory.Unsafe

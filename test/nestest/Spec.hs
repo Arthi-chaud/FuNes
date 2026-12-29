@@ -23,6 +23,7 @@ import Nes.CPU.Interpreter (runProgram')
 import Nes.CPU.Monad
 import Nes.CPU.State
 import Nes.Internal.MonadState
+import Nes.Mapper (Mapper (NRom))
 import Nes.Memory
 import Nes.Rom (fromFile)
 import Test.Hspec
@@ -41,7 +42,7 @@ spec = it "Trace should match logfile" $ do
     rom <- do
         eitherRom <- fromFile "test/assets/rom.nes"
         either fail return eitherRom
-    bus <- newBusState rom (\_ -> pure ()) pure (\_ -> pure ()) (curry return) newNoopFilterThread
+    bus <- newBusState rom NRom (\_ -> pure ()) pure (\_ -> pure ()) (curry return) newNoopFilterThread
     traceRef <- newIORef (T [] 0)
     let st = newCPUState{_pc = 0xc000}
     -- TODO why is the tick count set to 7 ? Reset?

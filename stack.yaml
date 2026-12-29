@@ -2,5 +2,6 @@ snapshot: lts-23.28
 packages:
   - .
 system-ghc: true
+notify-if-nix-on-path: false
 extra-deps:
   - sdl2-2.5.5.1

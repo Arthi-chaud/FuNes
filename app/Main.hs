@@ -10,6 +10,7 @@ import Nes.APU.State.Filter.Constants
 import Nes.APU.State.Filter.Thread
 import Nes.Bus.State
 import Nes.CPU.Interpreter
+import qualified Nes.Mapper as Mapper
 import Nes.Render
 import Nes.Render.Frame
 import Nes.Render.Monad (runRender, toSDL2ByteString)
@@ -36,6 +37,11 @@ main = do
     rom <- do
         res <- fromFile romPath
         either fail return res
+    mapper <-
+        maybe
+            (fail $ "Unsupported mapper: " ++ show (mapperNo rom))
+            pure
+            $ Mapper.fromMapperNo (mapperNo rom)
     vectorCursor <- newIORef 0
     sampleVector <- V.new vectorSize
 
@@ -77,6 +83,7 @@ main = do
     bus <-
         newBusState
             rom
+            mapper
             (putMVar busMVar)
             handleEvents
             (sampleCallback sampleVector vectorCursor)
