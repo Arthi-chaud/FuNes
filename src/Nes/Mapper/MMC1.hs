@@ -1,5 +1,7 @@
 module Nes.Mapper.MMC1 (
     MMC1State (..),
+    newMMC1State,
+    writeToMMC1,
 
     -- * Ranges
     shiftRegisterRange,
@@ -10,8 +12,6 @@ module Nes.Mapper.MMC1 (
 
     -- * Shift Register
     ShiftRegister (..),
-    shiftRegisterValue,
-    shiftRegisterReset,
     shiftRegisterPushBit,
     shiftRegisterIsFull,
 
@@ -26,6 +26,7 @@ module Nes.Mapper.MMC1 (
 ) where
 
 import Data.Bits
+import Data.Ix
 import Data.Word
 import Nes.Memory
 
@@ -36,6 +37,22 @@ data MMC1State = MMC1State
     , chrBank1 :: Bank
     , prgBank :: Bank
     }
+
+newMMC1State :: MMC1State
+newMMC1State =
+    MMC1State
+        newShiftRegister
+        newControlRegister
+        (Bank 0)
+        (Bank 0)
+        (Bank 0)
+
+resetMMC1 :: MMC1State -> MMC1State
+resetMMC1 st@MMC1State{controlRegister = sr} =
+    st
+        { controlRegister = sr{prgRomBankMode = FixLastBank}
+        , shiftRegister = newShiftRegister
+        }
 
 shiftRegisterRange :: (Addr, Addr)
 shiftRegisterRange = (0x8000, 0xffff)
@@ -48,30 +65,42 @@ chrBank1Register = (0xC000, 0xdfff)
 prgBankRegister :: (Addr, Addr)
 prgBankRegister = (0xe000, 0xffff)
 
+writeToMMC1 :: Byte -> Addr -> MMC1State -> MMC1State
+writeToMMC1 byte target st
+    | testBit byte 7 = resetMMC1 st
+    | otherwise =
+        if shiftRegisterIsFull sr
+            then writeToRegister sr.value target st'
+            else st'
+  where
+    sr = shiftRegisterPushBit (testBit byte 0) st.shiftRegister
+    st' = st{shiftRegister = sr}
+
+writeToRegister :: Byte -> Addr -> MMC1State -> MMC1State
+writeToRegister byte target st
+    | inRange controlRegisterRange target = st{controlRegister = setControlRegister byte}
+    | inRange chrBank0Register target = st{chrBank0 = Bank byte}
+    | inRange chrBank1Register target = st{chrBank1 = Bank byte}
+    | inRange prgBankRegister target = st{prgBank = Bank byte}
+    | otherwise = st
+
 data ShiftRegister = ShiftRegister
-    { value :: Word8
+    { value :: Byte
     , freeBits :: Word8
     }
 
 shiftRegisterIsFull :: ShiftRegister -> Bool
 shiftRegisterIsFull ShiftRegister{freeBits} = freeBits == 0
 
-shiftRegisterValue :: Bool -> ShiftRegister -> Word8
-shiftRegisterValue finalBit ShiftRegister{value} =
-    (if finalBit then 1 else 0) `shiftL` 5 .|. value
-
 shiftRegisterPushBit :: Bool -> ShiftRegister -> ShiftRegister
 shiftRegisterPushBit bitIsSet ShiftRegister{..} =
     ShiftRegister
         { freeBits = max 0 $ freeBits - 1
-        , value = value .|. (fromIntegral (fromEnum bitIsSet) `shiftL` (4 - fromIntegral freeBits))
-        } -- TODO: Test me
+        , value = value .|. (fromIntegral (fromEnum bitIsSet) `shiftL` (5 - fromIntegral freeBits))
+        }
 
 newShiftRegister :: ShiftRegister
-newShiftRegister = ShiftRegister 0 4
-
-shiftRegisterReset :: ShiftRegister -> ShiftRegister
-shiftRegisterReset = const newShiftRegister
+newShiftRegister = ShiftRegister 0 5
 
 data ControlRegister = ControlRegister
     { nametableArrangement :: NametableArrangement
@@ -79,10 +108,33 @@ data ControlRegister = ControlRegister
     , chrBankMode :: ChrBankMode
     }
 
+newControlRegister :: ControlRegister
+newControlRegister = ControlRegister ScreenA FixLastBank Switch8kb
+
+setControlRegister :: Byte -> ControlRegister
+setControlRegister byte = ControlRegister na prgBankMode chrBankMode
+  where
+    chrBankMode = if testBit byte 4 then Switch4kb else Switch8kb
+    prgBankMode = case (byte `shiftR` 1) .&. 0b11 of
+        0 -> Switch32kb
+        1 -> Switch32kb
+        2 -> FixFirstBank
+        3 -> FixLastBank
+        _ -> error "impossible"
+    na = case byte .&. 0b11 of
+        0 -> ScreenA
+        1 -> ScreenB
+        2 -> Horizontal
+        3 -> Vertical
+        _ -> error "impossible"
+
 data NametableArrangement = ScreenA | ScreenB | Horizontal | Vertical
+    deriving stock (Eq, Show)
 
 data PrgBankMode = Switch32kb | FixFirstBank | FixLastBank
+    deriving stock (Eq, Show)
 
 data ChrBankMode = Switch8kb | Switch4kb
+    deriving stock (Eq, Show)
 
-newtype Bank = Bank Word8
+newtype Bank = Bank {byte :: Byte} deriving newtype (Show, Eq)

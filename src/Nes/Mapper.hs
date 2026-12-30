@@ -12,5 +12,5 @@ data Mapper
 fromMapperNo :: Word16 -> Maybe Mapper
 fromMapperNo = \case
     0 -> Just NRom
-    1 -> Just $ MMC1 MMC1.MMC1State
+    1 -> Just $ MMC1 MMC1.newMMC1State
     _ -> Nothing
