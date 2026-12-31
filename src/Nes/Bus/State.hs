@@ -9,7 +9,6 @@ module Nes.Bus.State (
 ) where
 
 import Control.Lens (makeLensesFor)
-import Data.Maybe
 import Nes.APU.State (APUState, newAPUState)
 import Nes.APU.State.Filter.Constants (Sample)
 import Nes.APU.State.Filter.Thread (FilterThread)
@@ -24,7 +23,6 @@ import Nes.PPU.Constants
 import Nes.PPU.Pointers (PPUPointers, newPPUPointers)
 import Nes.PPU.State (PPUState, newPPUState)
 import Nes.Rom (Rom (..), mirroring)
-import qualified Nes.Rom.Header as RomHeader
 
 -- | Interface for the CPU that allows it to read/write to RAM
 data BusState = BusState
@@ -57,6 +55,7 @@ data BusState = BusState
 
 newBusState ::
     Rom ->
+    CartridgePointers ->
     Mapper ->
     -- | Callback on new frame
     (BusState -> IO ()) ->
@@ -68,28 +67,13 @@ newBusState ::
     (Double -> Int -> IO (Double, Int)) ->
     FilterThread ->
     IO BusState
-newBusState cartridge mapper onNewFrame pollControls pushSample cycleCallback filterThread = do
+newBusState rom cartridgePointers mapper onNewFrame pollControls pushSample cycleCallback filterThread = do
     cpuVram <- callocForeignPtr vramSize
     ppuPointers <- newPPUPointers
-    cartridgePointers <-
-        newCartridgePointers $
-            MkCartridgePtrSizes
-                { prgNvramSize =
-                    fromMaybe 0 $
-                        RomHeader.prgNvramSize cartridge.header
-                , prgRamSize =
-                    fromMaybe 0 $
-                        RomHeader.prgRamSize cartridge.header
-                , chrRamSize =
-                    fromMaybe 0 $
-                        RomHeader.chrRamSize cartridge.header
-                , chrNvramSize =
-                    fromMaybe 0 $
-                        RomHeader.chrNvramSize cartridge.header
-                }
     let controller = newControllerState
         ppuState = newPPUState (mirroring cartridge)
         cycles = 0
+        cartridge = rom
         unsleptCycles = 0
         lastSleepTime = 0
         dataBusByte = 0

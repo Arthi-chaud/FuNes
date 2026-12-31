@@ -2,11 +2,14 @@ module Nes.Cartridge (
     CartridgePointers (..),
     CartridgePointersSizes (..),
     newCartridgePointers,
+    cartridgePointersFromRomHeader,
 ) where
 
+import Data.Maybe
 import Data.Word
 import Nes.Memory
 import Nes.Memory.Internal
+import qualified Nes.Rom.Header as RomHeader
 
 data CartridgePointers = MkCartridgePtr
     { prgRam :: MemoryPointer
@@ -30,3 +33,21 @@ newCartridgePointers sizes@MkCartridgePtrSizes{..} = do
     chrRam <- callocForeignPtr $ fromIntegral chrRamSize
     chrNvram <- callocForeignPtr $ fromIntegral chrNvramSize
     return $ MkCartridgePtr{..}
+
+cartridgePointersFromRomHeader :: RomHeader.RomHeader -> IO CartridgePointers
+cartridgePointersFromRomHeader header =
+    newCartridgePointers $
+        MkCartridgePtrSizes
+            { prgNvramSize =
+                fromMaybe 32768 $
+                    RomHeader.prgNvramSize header
+            , prgRamSize =
+                fromMaybe 32768 $
+                    RomHeader.prgRamSize header
+            , chrRamSize =
+                fromMaybe 32768 $
+                    RomHeader.chrRamSize header
+            , chrNvramSize =
+                fromMaybe 32768 $
+                    RomHeader.chrNvramSize header
+            }

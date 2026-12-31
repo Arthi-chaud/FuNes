@@ -8,6 +8,7 @@ import Nes.Bus.State
 import Nes.CPU.Interpreter (runProgram')
 import Nes.CPU.Monad (CPU (MkCPU))
 import Nes.CPU.State
+import Nes.Cartridge (cartridgePointersFromRomHeader)
 import Nes.Mapper (Mapper (NRom))
 import Nes.Memory
 import Nes.Memory.Unsafe ()
@@ -24,7 +25,9 @@ withStateAndMemorySetup ::
     (CPUState -> BusState -> IO r') ->
     IO ()
 withStateAndMemorySetup program st memSetup post = do
-    bus <- newBusState unsafeEmptyRom NRom (\_ -> pure ()) pure (\_ -> pure ()) (curry return) newNoopFilterThread
+    let rom = unsafeEmptyRom
+    ptrs <- cartridgePointersFromRomHeader rom.header
+    bus <- newBusState unsafeEmptyRom ptrs NRom (\_ -> pure ()) pure (\_ -> pure ()) (curry return) newNoopFilterThread
     loadProgramToMemory program bus
     _ <- memSetup bus
     -- Not we do not read 0xfffc because it's out of the bus read

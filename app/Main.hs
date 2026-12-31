@@ -10,6 +10,7 @@ import Nes.APU.State.Filter.Constants
 import Nes.APU.State.Filter.Thread
 import Nes.Bus.State
 import Nes.CPU.Interpreter
+import Nes.Cartridge
 import qualified Nes.Mapper as Mapper
 import Nes.Render
 import Nes.Render.Frame
@@ -38,11 +39,12 @@ main = do
     rom <- do
         res <- fromFile romPath
         either fail return res
+    cartridgePointers <- cartridgePointersFromRomHeader rom.header
     mapper <-
         maybe
             (fail $ printf "Unsupported mapper: " $ show (mapperNo rom, submapperNo rom))
             pure
-            $ Mapper.mkMapper (mapperNo rom) (submapperNo rom)
+            $ Mapper.mkMapper (mapperNo rom) (submapperNo rom) cartridgePointers.sizes
     vectorCursor <- newIORef 0
     sampleVector <- V.new vectorSize
 
@@ -84,6 +86,7 @@ main = do
     bus <-
         newBusState
             rom
+            cartridgePointers
             mapper
             (putMVar busMVar)
             handleEvents

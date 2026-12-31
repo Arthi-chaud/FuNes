@@ -8,7 +8,7 @@ import Test.Hspec
 spec :: Spec
 spec = do
     it "should write value one shift register is full" $
-        flip evalStateT newMMC1State $ do
+        flip evalStateT (newMMC1State SxRom) $ do
             let targetAddr = 0xbfff -- chr bank 0
             forM_ [True, True, False, True, False] $ \bit -> do
                 dest <- gets (byte . chrBank0)
@@ -22,7 +22,7 @@ spec = do
             lift $ sr.freeBits `shouldBe` 5
 
     it "should reset the mapper" $ do
-        let st = newMMC1State{controlRegister = ControlRegister Vertical FixFirstBank Switch8kb}
+        let st = (newMMC1State SxRom){controlRegister = ControlRegister Vertical FixFirstBank Switch8kb}
             st' = writeToMMC1 0b10000000 0x8000 $ writeToMMC1 0b1 0x8000 st
         st'.shiftRegister.value `shouldBe` 0
         st'.controlRegister.nametableArrangement `shouldBe` Vertical

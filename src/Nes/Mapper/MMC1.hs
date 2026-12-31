@@ -46,7 +46,7 @@ data MMC1Board
       KS7058
 
 mkMapper :: MkMapper MMC1State
-mkMapper mapperNo submapperNo
+mkMapper mapperNo submapperNo _
     | mapperNo /= 1 && mapperNo /= 155 = Nothing
     | otherwise = case submapperNo of
         Nothing -> Just $ newMMC1State $ if mapperNo == 1 then SxRom else TwoME
@@ -59,9 +59,9 @@ data MMC1State = MMC1State
     { board :: MMC1Board
     , shiftRegister :: ShiftRegister
     , controlRegister :: ControlRegister
-    , chrBank0 :: Bank
-    , chrBank1 :: Bank
-    , prgBank :: Bank -- TODO: 4th bit
+    , chrBank0 :: ChrBank
+    , chrBank1 :: ChrBank
+    , prgBank :: PrgBank
     }
 
 newMMC1State :: MMC1Board -> MMC1State
@@ -72,7 +72,7 @@ newMMC1State mmc1Board =
         newControlRegister
         (Bank 0)
         (Bank 0)
-        (Bank 0)
+        (True, Bank 0)
 
 resetMMC1 :: MMC1State -> MMC1State
 resetMMC1 st@MMC1State{controlRegister = sr} =
@@ -106,9 +106,9 @@ writeToMMC1 byte target st
 writeToRegister :: Byte -> Addr -> MMC1State -> MMC1State
 writeToRegister byte target st
     | inRange controlRegisterRange target = st{controlRegister = setControlRegister byte}
-    | inRange chrBank0Register target = st{chrBank0 = Bank byte}
-    | inRange chrBank1Register target = st{chrBank1 = Bank byte}
-    | inRange prgBankRegister target = st{prgBank = Bank byte}
+    | inRange chrBank0Register target = st{chrBank0 = Bank $ byte .&. 0b11111}
+    | inRange chrBank1Register target = st{chrBank1 = Bank $ byte .&. 0b11111}
+    | inRange prgBankRegister target = st{prgBank = (testBit byte 4, Bank $ byte .&. 0b1111)}
     | otherwise = st
 
 data ShiftRegister = ShiftRegister
@@ -165,3 +165,9 @@ data ChrBankMode = Switch8kb | Switch4kb
     deriving stock (Eq, Show)
 
 newtype Bank = Bank {byte :: Byte} deriving newtype (Show, Eq)
+
+type ChrBank = Bank
+type PrgBank = (PrgRamEnabled, Bank)
+
+-- NOTE: Only support MMC1B. MMC1A does not exist
+type PrgRamEnabled = Bool

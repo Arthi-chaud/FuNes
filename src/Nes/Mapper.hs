@@ -1,7 +1,7 @@
 module Nes.Mapper (Mapper (..), mkMapper) where
 
 import Control.Applicative
-import Data.Word
+import Nes.Mapper.Internal
 import qualified Nes.Mapper.MMC1 as MMC1
 
 data Mapper
@@ -10,7 +10,7 @@ data Mapper
     | -- | Metroid
       MMC1 MMC1.MMC1State
 
-mkMapper :: Word16 -> Maybe Word8 -> Maybe Mapper
-mkMapper mapperNo submapperNo =
-    (MMC1 <$> MMC1.mkMapper mapperNo submapperNo)
+mkMapper :: MkMapper Mapper
+mkMapper mapperNo submapperNo sizes =
+    (MMC1 <$> MMC1.mkMapper mapperNo submapperNo sizes)
         <|> (if mapperNo == 0 then Just NRom else Nothing)

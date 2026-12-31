@@ -14,6 +14,7 @@ import Nes.Bus.State
 import Nes.CPU.Interpreter
 import Nes.CPU.Monad
 import Nes.CPU.State
+import Nes.Cartridge
 import Nes.Internal.MonadState
 import Nes.Mapper (Mapper (NRom))
 import Nes.Memory
@@ -48,7 +49,9 @@ main = do
     texture <- createTexture renderer RGB24 TextureAccessTarget (V2 32 32)
     frame <- newArray @IOUArray (0, frameSize) (0 :: Word8)
     let cpuState = newCPUState{_pc = programOffset}
-    bus <- newBusState unsafeEmptyRom NRom (\_ -> pure ()) pure (\_ -> pure ()) (curry pure) newNoopFilterThread
+    let rom = unsafeEmptyRom
+    cartridgePointers <- cartridgePointersFromRomHeader rom.header
+    bus <- newBusState rom cartridgePointers NRom (\_ -> pure ()) pure (\_ -> pure ()) (curry pure) newNoopFilterThread
     loadProgramToMemory gameCode bus
     _ <- runProgram' cpuState bus (True <$ callback frame texture renderer)
     destroyRenderer renderer
