@@ -17,6 +17,9 @@ spec = do
 
             actual <- gets (byte . chrBank0)
             lift $ actual `shouldBe` 0b01011
+            sr <- gets shiftRegister
+            lift $ sr.value `shouldBe` 0
+            lift $ sr.freeBits `shouldBe` 5
 
     it "should reset the mapper" $ do
         let st = newMMC1State{controlRegister = ControlRegister Vertical FixFirstBank Switch8kb}

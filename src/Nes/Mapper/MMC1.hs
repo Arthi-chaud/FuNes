@@ -70,7 +70,7 @@ writeToMMC1 byte target st
     | testBit byte 7 = resetMMC1 st
     | otherwise =
         if shiftRegisterIsFull sr
-            then writeToRegister sr.value target st'
+            then (writeToRegister sr.value target st'){shiftRegister = newShiftRegister}
             else st'
   where
     sr = shiftRegisterPushBit (testBit byte 0) st.shiftRegister
