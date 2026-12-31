@@ -69,29 +69,30 @@ instance MonadState PPUState PPU where
     {-# INLINE set #-}
     set st' = MkPPU $ State.modify (\(_, ptrs, rom) -> (st', ptrs, rom))
 
-tick :: Int -> PPU Bool
-tick cycles_ = do
-    cycles += cycles_
-    newCycles <- use cycles
-    if newCycles >= 341
-        then do
-            hits <- isSpriteZeroHit newCycles
-            when hits $ statusRegister %= setFlag SpriteZeroHit
-            cycles += (-341)
+tick :: Int -> PPU ()
+tick ticks = do
+    prevCycles <- use cycles
+    let newCycles = prevCycles + ticks
+    hits <- isSpriteZeroHit newCycles
+    when hits $ statusRegister %= setFlag SpriteZeroHit
+    if newCycles < 341
+        then cycles .= newCycles
+        else do
+            cycles .= 0
             scanline += 1
-            scanline_ <- use scanline
-            when (scanline_ == 241) $ do
+            currScanline <- use scanline
+            when (currScanline == 241) $ do
+                -- Start NMI
                 statusRegister %= (setFlag VBlankStarted . clearFlag SpriteZeroHit)
                 shouldStartNmi <- uses controlRegister $ getFlag GenerateNMI
                 nmiInterrupt .= shouldStartNmi
-            if scanline_ >= 262
-                then do
-                    scanline .= 0
-                    nmiInterrupt .= False
-                    statusRegister %= (clearFlag SpriteZeroHit . clearFlag VBlankStarted)
-                    return True
-                else return False
-        else return False
+            when (currScanline == 261) $ do
+                -- End NMI
+                statusRegister %= (clearFlag SpriteZeroHit . clearFlag VBlankStarted)
+                nmiInterrupt .= False
+            let frameIsReady = currScanline >= 262
+            when frameIsReady $ scanline .= 0
+            tick (newCycles - 341)
 
 isSpriteZeroHit :: Int -> PPU Bool
 isSpriteZeroHit cycle_ = do
