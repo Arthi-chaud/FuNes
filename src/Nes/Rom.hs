@@ -5,6 +5,7 @@ module Nes.Rom (
     prgRom,
     chrRom,
     mapperNo,
+    submapperNo,
     mirroring,
     Mirroring (..),
 
@@ -44,6 +45,9 @@ mirroring Rom{header}
 
 mapperNo :: Rom -> Word16
 mapperNo rom = Header.mapperNo rom.header
+
+submapperNo :: Rom -> Maybe Word8
+submapperNo rom = Header.submapperNo rom.header
 
 type RomParsingError = String
 

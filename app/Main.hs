@@ -20,6 +20,7 @@ import SDL
 import SDL.Internal.Types
 import qualified SDL.Raw as Raw
 import System.Environment
+import Text.Printf
 
 vectorSize :: Int
 vectorSize = 4 * sampleCount
@@ -39,9 +40,9 @@ main = do
         either fail return res
     mapper <-
         maybe
-            (fail $ "Unsupported mapper: " ++ show (mapperNo rom))
+            (fail $ printf "Unsupported mapper: " $ show (mapperNo rom, submapperNo rom))
             pure
-            $ Mapper.fromMapperNo (mapperNo rom)
+            $ Mapper.mkMapper (mapperNo rom) (submapperNo rom)
     vectorCursor <- newIORef 0
     sampleVector <- V.new vectorSize
 

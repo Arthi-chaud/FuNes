@@ -1,5 +1,7 @@
 module Nes.Mapper.MMC1 (
     MMC1State (..),
+    MMC1Board (..),
+    mkMapper,
     newMMC1State,
     writeToMMC1,
 
@@ -28,19 +30,44 @@ module Nes.Mapper.MMC1 (
 import Data.Bits
 import Data.Ix
 import Data.Word
+import Nes.Mapper.Internal
 import Nes.Memory
 
+data MMC1Board
+    = -- | (iNes) mapper no is 1
+      SxRom
+    | -- | (iNes) mapper no is 155
+      TwoME
+    | -- | submapper is 5
+      SERom
+    | -- | Famicom Network System's 2ME. submapper is 6
+      FNSTwoME
+    | -- | submapper is 7
+      KS7058
+
+mkMapper :: MkMapper MMC1State
+mkMapper mapperNo submapperNo
+    | mapperNo /= 1 && mapperNo /= 155 = Nothing
+    | otherwise = case submapperNo of
+        Nothing -> Just $ newMMC1State $ if mapperNo == 1 then SxRom else TwoME
+        Just 5 -> Just $ newMMC1State SERom
+        Just 6 -> Just $ newMMC1State FNSTwoME
+        Just 7 -> Just $ newMMC1State FNSTwoME
+        _ -> Nothing
+
 data MMC1State = MMC1State
-    { shiftRegister :: ShiftRegister
+    { board :: MMC1Board
+    , shiftRegister :: ShiftRegister
     , controlRegister :: ControlRegister
     , chrBank0 :: Bank
     , chrBank1 :: Bank
-    , prgBank :: Bank
+    , prgBank :: Bank -- TODO: 4th bit
     }
 
-newMMC1State :: MMC1State
-newMMC1State =
+newMMC1State :: MMC1Board -> MMC1State
+newMMC1State mmc1Board =
     MMC1State
+        mmc1Board
         newShiftRegister
         newControlRegister
         (Bank 0)
@@ -96,7 +123,7 @@ shiftRegisterPushBit :: Bool -> ShiftRegister -> ShiftRegister
 shiftRegisterPushBit bitIsSet ShiftRegister{..} =
     ShiftRegister
         { freeBits = max 0 $ freeBits - 1
-        , value = value .|. (fromIntegral (fromEnum bitIsSet) `shiftL` (5 - fromIntegral freeBits))
+        , value = value .|. fromIntegral (fromEnum bitIsSet) `shiftL` (5 - fromIntegral freeBits)
         }
 
 newShiftRegister :: ShiftRegister
@@ -115,7 +142,7 @@ setControlRegister :: Byte -> ControlRegister
 setControlRegister byte = ControlRegister na prgBankMode chrBankMode
   where
     chrBankMode = if testBit byte 4 then Switch4kb else Switch8kb
-    prgBankMode = case (byte `shiftR` 1) .&. 0b11 of
+    prgBankMode = case byte `shiftR` 1 .&. 0b11 of
         0 -> Switch32kb
         1 -> Switch32kb
         2 -> FixFirstBank
